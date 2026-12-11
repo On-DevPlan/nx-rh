@@ -167,11 +167,14 @@ function fail(err, json) {
 // 命令表的一行。`routes` 与 `help` 共用它，因此两张表必然同源同长——
 // 面板底部的「CLI 等价」提示用的也是这个形状（经 bootstrap 下发）。
 export function commandEntry(c) {
+  const paths = cliPathsOf(c);
   return {
     id: c.id,
     module: c.module || 'platform',
-    command: 'nx-rh ' + cliPathsOf(c)[0].join(' '),
+    command: 'nx-rh ' + paths[0].join(' '),
     usage: usageOf(c),
+    // 别名与主命令同源：help 列表、help --json、routes 对照表都从这里取
+    aliases: paths.slice(1).map((p) => 'nx-rh ' + p.join(' ')),
     http: c.http ? { method: c.http[0], path: c.http[1] } : null,
     summary: c.summary,
   };
@@ -225,7 +228,11 @@ function renderHelp(entries, topic) {
       MODULES.find((m) => m.id === mod)?.title || (mod === 'platform' ? '平台命令' : mod);
     lines.push(title + ':');
     const width = Math.max(...list.map((e) => e.usage.length));
-    for (const e of list) lines.push('  ' + e.usage.padEnd(width + 2) + e.summary);
+    for (const e of list) {
+      // 别名跟主命令同一行列出来——不藏在 `--help` 里，否则等于没有
+      const alias = e.aliases?.length ? `  · 别名: ${e.aliases.join(' / ')}` : '';
+      lines.push('  ' + e.usage.padEnd(width + 2) + e.summary + alias);
+    }
     lines.push('');
   }
 
@@ -349,6 +356,16 @@ export async function runCli(argv) {
     assertKnownFlags(flags, cmd);
     const input = { ...mapPositionals(positionals, argSpecsOf(cmd)), ...flags };
     const ctx = applySpec(cmd, input);
+
+    // 第二链路：声明了 interactive 的 action 在「真 TTY」里改走会话通道，
+    // 由 runtime/tty.js 接管 stdin（raw 模式），帧由 runtime/frame.js 渲染。
+    // --json / 管道 / CI 下不抢终端：继续走 cmd.run 的只读快照（行为可脚本化）。
+    if (cmd.interactive && !json && process.stdin.isTTY && process.stdout.isTTY) {
+      const { runTtyFlow } = await import('./tty.js');
+      await runTtyFlow(cmd.interactive.flow, ctx);
+      return;
+    }
+
     const data = await cmd.run(ctx, { transport: 'cli' });
     await emit(cmd, data, json, ctx);
   } catch (err) {

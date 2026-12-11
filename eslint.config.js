@@ -47,6 +47,7 @@ export default defineConfig([
         queueMicrotask: 'readonly', structuredClone: 'readonly', requestAnimationFrame: 'readonly',
         URL: 'readonly', URLSearchParams: 'readonly', AbortController: 'readonly', AbortSignal: 'readonly',
         Blob: 'readonly', FormData: 'readonly', TextEncoder: 'readonly', TextDecoder: 'readonly',
+        WebSocket: 'readonly', ResizeObserver: 'readonly',
         // Node
         process: 'readonly', Buffer: 'readonly', __dirname: 'readonly', __filename: 'readonly',
       },

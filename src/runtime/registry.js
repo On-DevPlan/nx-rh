@@ -9,6 +9,7 @@
 //   2. 在下面 import 并加进 MODULES；再到 web/frontend/views/registry.js 登记视图
 // tests/unit/registry.test.mjs 会断言两侧对齐，漏登记直接测试失败。
 import { cliPathsOf } from './spec.js';
+import { hasFlow, flowIds } from '../core/interactive.js';
 import system from '../modules/system/index.js';
 // 仓库模块（repos）已于 2026-10-23 迁到 nx-kv（远程清单 topic=goal 的 #72）：
 // 仓库登记是本机事实，它的价值是给「本地任务管理」当上下文，所以它跟着任务走。
@@ -18,8 +19,9 @@ import settings from '../modules/settings/index.js';
 import env from '../modules/env/index.js';
 import bundled from '../modules/bundled/index.js';
 import worktrees from '../modules/worktrees/index.js';
+import skillsync from '../modules/skillsync/index.js';
 
-export const MODULES = [system, skills, settings, env, bundled, worktrees].sort(
+export const MODULES = [system, skills, settings, env, bundled, worktrees, skillsync].sort(
   (a, b) => (a.order ?? 100) - (b.order ?? 100)
 );
 
@@ -57,4 +59,25 @@ for (const a of ACTIONS) {
   }
 
   if (!a.run) throw new Error(`action 缺少 run: ${a.id}`);
+}
+
+// ─── 交互通道（第二链路）的装载期校验 ──────────────────────────────
+// action 是交互 flow 的唯一入口：声明了 `interactive.flow` 才能被开成终端会话；
+// 反过来，注册了却没有任何 action 引用的 flow 属于「无法触达的死代码」，也在启动时暴露。
+const declaredFlows = new Set();
+for (const a of ACTIONS) {
+  if (a.interactive === undefined) continue;
+  const flow = a.interactive && a.interactive.flow;
+  if (!flow || typeof flow !== 'string') {
+    throw new Error(`action 的 interactive 必须形如 { flow: 'xxx' }: ${a.id}`);
+  }
+  if (!hasFlow(flow)) {
+    throw new Error(`action ${a.id} 声明了未注册的交互 flow: ${flow}（先在模块里 registerFlow）`);
+  }
+  declaredFlows.add(flow);
+}
+for (const id of flowIds()) {
+  if (!declaredFlows.has(id)) {
+    throw new Error(`交互 flow ${id} 没有任何 action 声明，无法从 CLI/HTTP 触达`);
+  }
 }

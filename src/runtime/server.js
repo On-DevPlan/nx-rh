@@ -5,6 +5,8 @@ import { extname, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import fsp from 'node:fs/promises';
 import { handleApi, sendJson } from './api.js';
+import { handleUpgrade } from './interactive.js';
+import { disposeAll } from '../core/interactive.js';
 import { DEFAULT_PORT } from '../core/paths.js';
 
 // vite 的 outDir：src/web/public（构建产物，gitignore）
@@ -67,6 +69,14 @@ export function startServer({ port = DEFAULT_PORT, host = '127.0.0.1' } = {}) {
       });
     }
   });
+
+  // 交互通道与 HTTP 共用同一端口：升级请求走 core/interactive 的会话表。
+  // 没有这条 listener 时 Node 会直接 400 掉所有 WS 请求。
+  server.on('upgrade', (req, socket, head) => handleUpgrade(req, socket, head));
+
+  // 进程退出 / server.close：会话是内存态，统一释放（driver 可以在这里清定时器）。
+  server.on('close', () => disposeAll('server closed'));
+
   return new Promise((resolve_, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => resolve_(server));

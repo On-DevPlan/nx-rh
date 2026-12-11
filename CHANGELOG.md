@@ -4,6 +4,22 @@
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-12 Skill 同步向导（交互式终端）
+
+### Added
+
+- **Skill 同步向导**：新增 `skillsync` 模块与「Skill 同步」页，走交互式终端通道（第二链路）——
+  `skill sync session open` 创建或复用向导会话，返回 WS 地址与当前帧；CLI 在真 TTY 里由
+  `runtime/tty.js` 接管 stdin（raw 模式）、`runtime/frame.js` 渲染帧；`--json` / 管道 / CI 下
+  仍走只读快照，行为可脚本化。
+- `src/core/interactive.js` 声明 flow；action 带 `interactive.flow` 才能在终端里开成会话，
+  装载期校验 flow 是否登记。
+- action 的别名进 `commandEntry.aliases`：`help` 列表、`help --json`、`routes` 对照表同源。
+
+### Changed
+
+- 新增依赖 `@clack/prompts` 与 `picocolors`（向导的交互与配色）。
+
 ## [0.18.0] - 2026-11-08
 
 ### Added

@@ -11,4 +11,6 @@ export const VIEWS = [
   { id: 'settings', title: '设置', component: lazy(() => import('../../modules/settings/view.jsx')) },
   { id: 'env', title: '环境变量', component: lazy(() => import('../../modules/env/view.jsx')) },
   { id: 'worktrees', title: '工作树', component: lazy(() => import('../../modules/worktrees/view.jsx')) },
+  // 第二链路的承载页：只做「Hub → 平台 → apply」同步向导（不是通用终端）
+  { id: 'skillsync', title: 'Skill 同步', component: lazy(() => import('../../modules/skillsync/view.jsx')) },
 ];

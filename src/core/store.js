@@ -42,6 +42,10 @@ const EMPTY = () => ({
   // 订阅源快照（skill hub refresh 的对比基准）：sourcePath → { skills: {名: 指纹}, scannedAt }。
   // 本地源在用户 git pull 之后跑 refresh 看上游改了什么；不越「不管 git」的边界。
   sourceSnapshots: {},
+  // 交互向导的持久化配置：wizardId → { sources[], platforms[], scope, query, lastAppliedAt, lastApply }。
+  // 刻意不含 step：每次进入都从第 1 步开始，勾选原样作为默认值；lastApply 只用于结果回看。
+  // 会话（内存）不做持久化——它随时可以重建；真正跨进程/跨端要留的是「用户勾了什么」。
+  wizards: {},
 });
 
 let cache = null;
@@ -165,7 +169,57 @@ function normalize(data) {
         : { dir: '', skills: {}, commits: {}, lastCheck: null };
   base.sourceSnapshots =
     data.sourceSnapshots && typeof data.sourceSnapshots === 'object' ? data.sourceSnapshots : {};
+  base.wizards = normalizeWizards(data.wizards);
   return base;
+}
+
+// 向导只持久化「勾选与作用域」这类配置，**不持久化进度**（step）：
+// 每次进入都从第 1 步重新走，之前勾过的项作为默认已勾选项出现。
+// lastApply 是上一次 apply 的结果快照，供下次进入回看（不进会话，也不影响勾选）。
+// 磁盘上的脏数据不该让面板/CLI 一起炸——读回一个「空向导」比崩溃好。
+function normalizeWizards(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+  const out = {};
+  for (const [id, v] of Object.entries(raw)) {
+    if (!v || typeof v !== 'object') continue;
+    out[id] = {
+      sources: toArray(v.sources),
+      platforms: toArray(v.platforms),
+      scope: v.scope === 'user' ? 'user' : 'project',
+      query: typeof v.query === 'string' ? v.query : '',
+      lastAppliedAt: typeof v.lastAppliedAt === 'string' ? v.lastAppliedAt : null,
+      lastApply: normalizeLastApply(v.lastApply),
+    };
+  }
+  return out;
+}
+
+// 上次 apply 的结果快照：只收已知字段，items 限长（避免 store 被一次大同步撑爆）。
+const LAST_APPLY_ITEMS_MAX = 300;
+const APPLY_STATUS = new Set(['ok', 'skipped', 'blocked', 'failed', 'would']);
+
+function normalizeLastApply(v) {
+  if (!v || typeof v !== 'object') return null;
+  const s = (x) => (typeof x === 'string' ? x : '');
+  const n = (x) => (Number.isFinite(Number(x)) ? Number(x) : 0);
+  const c = v.counts && typeof v.counts === 'object' ? v.counts : {};
+  return {
+    at: s(v.at) || null,
+    status: v.status === 'ok' ? 'ok' : 'blocked',
+    dryRun: v.dryRun === true,
+    counts: { ok: n(c.ok), skipped: n(c.skipped), blocked: n(c.blocked), failed: n(c.failed), would: n(c.would) },
+    items: Array.isArray(v.items)
+      ? v.items.slice(0, LAST_APPLY_ITEMS_MAX).map((it) => ({
+          skill: s(it?.skill),
+          platform: s(it?.platform),
+          scope: s(it?.scope),
+          status: APPLY_STATUS.has(it?.status) ? it.status : 'failed',
+          target: s(it?.target),
+          reason: s(it?.reason),
+          mode: s(it?.mode),
+        }))
+      : [],
+  };
 }
 
 export { ARRAY_SETTINGS };

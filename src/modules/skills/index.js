@@ -8,6 +8,7 @@ import { merge3 } from '../../core/diff.js';
 import { projectRoot } from '../../core/paths.js';
 import { badInput } from '../../core/errors.js';
 import { actions as remoteActions } from './actions.remote.js';
+import { actions as interactiveActions } from './actions.interactive.js';
 import {
   SCOPE_MARK,
   sourceLabel,
@@ -52,6 +53,8 @@ function hasSelection(ctx) {
 
 const SELECT_USAGE = '<name...> | --all | --all-sources | --include <模式>（可叠加 --exclude <模式> / --match <描述关键词>）';
 
+// 交互式那条链路的 flow 在 actions.interactive.js 里注册（import 即生效）。
+
 export default {
   id: 'skills',
   title: 'Skill（= Web「Skill」页）',
@@ -60,6 +63,7 @@ export default {
 
   actions: [
     ...remoteActions,
+    ...interactiveActions,
 
     // ---- 平台适配器 ----
     {
