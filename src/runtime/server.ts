@@ -142,9 +142,11 @@ export function shutdownServer(
     const done = () => {
       if (settled) return;
       settled = true;
-      resolve();
+      // 释放模块持有的外部资源（MCP stdio 子进程等）——否则 serve 退出后
+      // 服务器进程还挂在子进程上，终端看起来「停了但没退」。
+      void import('../core/lifecycle.js').then(({ runCleanups }) => runCleanups()).finally(() => resolve());
     };
-    server.close(done);
+    server.close(() => done());
     server.closeAllConnections?.();
     setTimeout(done, graceMs).unref();
   });
