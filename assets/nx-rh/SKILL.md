@@ -1,13 +1,13 @@
 ---
 name: nx-rh
-description: 当用户需要订阅 Skill Hub 并把 skill 迁移到用户目录或项目目录（软链接或实体复制）、把平台目录里的 skill 提交回订阅源收敛为唯一实文件、盘点项目目录里实际存在的 skill，需要查看与修改 Windows 持久化环境变量与 PATH（命令找不到、改了不生效），或需要用 git worktree 开多个工作树、在工作树里获取主项目最新上下文、登记并同步 .gitignore 里的扩展文件时使用。触发词：Skill Hub、skill 订阅、skill 迁移、软链接、实体副本、skill 提交、平台适配器、项目里的 skill、环境变量、PATH、工作树、worktree、多工作树、扩展文件、.gitignore 同步、主项目上下文。所有能力都同时提供同构 CLI（加 --json 供程序消费）与本地 Web 面板。
+description: 当用户需要订阅 Skill Hub 并把 skill 迁移到用户目录或项目目录（软链接或实体复制）、把平台目录里的 skill 提交回订阅源收敛为唯一实文件、盘点项目目录里实际存在的 skill，需要查看与修改 Windows 持久化环境变量与 PATH（命令找不到、改了不生效），或需要配置 MCP 服务器并探查它提供了哪些工具 / 提示词 / 资源、当场触发调用做调试时使用。触发词：Skill Hub、skill 订阅、skill 迁移、软链接、实体副本、skill 提交、平台适配器、项目里的 skill、环境变量、PATH、MCP、MCP 服务器、mcpServers、MCP inspector、MCP 调试、tools、prompts、resources。所有能力都同时提供同构 CLI（加 --json 供程序消费）与本地 Web 面板。
 agent_created: true
 ---
-# nx-rh — 本机 Skill 管理与工作树/环境中枢
+# nx-rh — 本机 Skill / MCP / 环境中枢
 
 ## 不适用
 
-- **纯 git 操作**（通用状态 / diff / pull / push / 冲突落地）——除工作树模块（`wt`）的 worktree 专属操作外，本工具不碰 git，用 git 自己或 IDE
+- **纯 git 操作**（通用状态 / diff / pull / push / 冲突落地 / 工作树）——本工具不碰 git，用 git 自己或 IDE（工作树模块已于 0.20 移除）
 - **远程仓库 / 多用户 / 云端协作**——这是单机本机工具，只管本机目录与 Windows 注册表，不做团队同步
 
 ## 适用场景
@@ -18,8 +18,8 @@ agent_created: true
 - 需要盘点某个项目目录里实际存在哪些 skill（`skill hub project skills`，含「独立未入 Hub」标注）
 - 需要把 skill 的完整文档交给外部 agent（`skill cat`），让它获得上下文并自行迁移
 - 需要查看 / 修改 Windows 的持久化环境变量或 PATH（命令找不到、找到旧版本、改了不生效）
-- 需要为一件事开独立的 git worktree，在工作树里快速获取主项目最新上下文
-- 需要把 `.gitignore` 里不进工作树的文件/目录登记为扩展文件，只读提醒（nx-rh 不代复制）
+- 需要接入一个 MCP 服务器：导入它的配置、看它提供哪些 tools / prompts / resources、带参数触发一次看返回
+- 需要把 MCP 服务器的请求往返记录下来（方法 / 参数 / 耗时），排查「这个工具为什么没返回」
 
 ## 核心原则
 
@@ -37,7 +37,7 @@ agent_created: true
    它改的是操作系统注册表（系统级影响整台机器），所以**先看 diff 再落盘**；
    改 PATH 一律用 `env path add|remove`，不要手拼字符串。
 9. **git 边界**：本工具不做通用 git 操作（状态 / diff / pull / push / 冲突落地）；
-   **唯一例外是工作树模块 `wt`**——它独占 git-worktree 操作（add/remove/rebase/扩展文件同步），
+   **工作树模块已于 0.20 移除**（`wt ...` 命令不再存在）；MCP 模块只做客户端调试，不代跑服务器业务，
    仍不做远端协作。**仓库登记模块已于 2026-10-23 迁到 nx-kv**（`nx-kv repo ...`），
    它给本地任务当上下文用；nx-rh 只剩 worktrees / skills / env / settings。
 
@@ -56,10 +56,7 @@ agent_created: true
 > remove / purge / migrate / unmigrate / submit / materialize）全都挂在 `skill hub` 下。
 > 订阅源本身用 `skill hub sources | subscribe | unsubscribe | main | check`。
 >
-> 还有配套 skill **`rh-worktree`**（`skill install rh-worktree` 或 `skill install --group=rh-worktree`）：
-> 自动适配主仓库/工作树，规范创建工作树并显示主项目变更；工作树内可查看主项目被 ignore 的
-> 关注项（如 `.tool` 本地工具目录）的主项目全路径、只读参考——**nx-rh 不复制文件**，
-> 需要内容时 agent 自行复制。
+> 工作树模块与配套 skill `rh-worktree` 已于 0.20 删除；多工作树请直接用 `git worktree`。
 >
 > 还有配套 skill **`rh-gitsync`**（`skill install rh-gitsync` 或 `skill install --group=rh-gitsync`）：
 > 批量检查仓库与远端的同步状态并安全同步——工作区干净且差异单向（只领先/只落后）时自动
@@ -73,9 +70,26 @@ agent_created: true
 | Skill 订阅与迁移 | 订阅源与目标目录、迁移 / 撤销 / 提交 / 物化、给外部 agent 上下文 | 涉及 skill 的订阅、迁移与收敛时 | [[skill-hub]]     |
 | 环境变量与 PATH  | 查看 / 修改持久化环境变量、命令找不到、改了不生效                | 涉及 Windows 环境变量或 PATH 时 | [[env-manage]]     |
 | Agent 批量编排   | 多仓库/多 skill 批量处理、要纯 JSON、要幂等重试                  | 把自己当执行器连续操作时        | [[agent-workflow]]     |
-| 工作树与扩展文件 | git worktree 开多工作树、主项目上下文、.gitignore 文件登记与同步 | 涉及工作树生命周期或扩展文件时  | [[worktree-manage]]     |
+| MCP 调试         | 导入 mcpServers、看 tools / prompts / resources、触发调用与请求流 | 要接入或排查一个 MCP 服务器时  | [[mcp-debug]]     |
 
 > 扩展约定：新增场景时，先在 `references/<场景>.md` 写完整 SOP（步骤、判定标准、正反例），再在上表补一行并写清「何时读取」。主文档只保留原则与路由，场景级细节一律下沉。
+
+## MCP 调试（0.20 新增）
+
+```bash
+nx-rh mcp config set --file mcp.json     # { "mcpServers": { "<名>": { command/args/env } 或 { type/url/headers } } }
+nx-rh mcp servers                        # 清单 + 传输 + 连接状态
+nx-rh mcp inspect <名>                   # serverInfo / capabilities / tools / prompts / resources
+nx-rh mcp call <名> <tool> --args '{"k":"v"}'
+nx-rh mcp prompt <名> <prompt> --args '{"k":"v"}'
+nx-rh mcp read <名> <uri>
+nx-rh mcp flow                           # 每一次往返：方法 / 参数 / 耗时 / 结果摘要
+nx-rh mcp disconnect [<名>]              # 断开（进程结束会自动清）
+```
+
+判定顺序：先 `mcp servers` 看配置是否存在 → `mcp inspect` 看服务器是否真的声明了对应能力
+（capabilities 决定 tools/prompts/resources 哪些会被探查）→ 再针对单个工具调用。
+失败时先看 `mcp flow` 里那条记录的 error 与耗时，再决定是不是服务器自身的问题。
 
 ## 检查清单
 

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseSource, remoteSourceId, sanitizeSubpath } from '../../src/modules/skills/svc/remote-parse.js';
-import { AppError } from '../../src/core/errors.js';
+import { NxError } from '../../src/core/errors/index.js';
 
 test('本地路径 → local（含 Windows 盘符与相对路径）', () => {
   assert.equal(parseSource('D:\\hub').type, 'local');
@@ -74,13 +74,13 @@ test('托管归档 / 原始文件 URL → download', () => {
 });
 
 test('子路径穿越拒绝', () => {
-  assert.throws(() => sanitizeSubpath('../evil'), AppError);
-  assert.throws(() => parseSource('https://github.com/o/r/tree/main/../../etc'), AppError);
+  assert.throws(() => sanitizeSubpath('../evil'), NxError);
+  assert.throws(() => parseSource('https://github.com/o/r/tree/main/../../etc'), NxError);
 });
 
 test('无法识别 → INVALID_INPUT', () => {
-  assert.throws(() => parseSource('weird!!spec'), AppError);
-  assert.throws(() => parseSource(''), AppError);
+  assert.throws(() => parseSource('weird!!spec'), NxError);
+  assert.throws(() => parseSource(''), NxError);
 });
 
 test('remoteSourceId：Windows 安全、子路径区分、长度截断', () => {

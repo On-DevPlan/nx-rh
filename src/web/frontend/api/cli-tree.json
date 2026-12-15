@@ -1,0 +1,1834 @@
+{
+  "name": "",
+  "path": [],
+  "action": null,
+  "children": [
+    {
+      "name": "api",
+      "path": [
+        "api"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "doc",
+          "path": [
+            "api",
+            "doc"
+          ],
+          "action": {
+            "id": "api.doc",
+            "module": "platform",
+            "summary": "OpenAPI 文档（从 action 声明自动生成）",
+            "usage": "api doc",
+            "http": "GET /api/api-docs"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "events",
+      "path": [
+        "events"
+      ],
+      "action": {
+        "id": "events",
+        "module": "platform",
+        "summary": "变更通知流：数据写入即推送（SSE 长连接；CLI 等价 NDJSON）",
+        "usage": "events",
+        "http": "GET /api/events"
+      },
+      "children": []
+    },
+    {
+      "name": "watch",
+      "path": [
+        "watch"
+      ],
+      "action": {
+        "id": "events",
+        "module": "platform",
+        "summary": "变更通知流：数据写入即推送（SSE 长连接；CLI 等价 NDJSON）",
+        "usage": "watch",
+        "http": "GET /api/events"
+      },
+      "children": []
+    },
+    {
+      "name": "help",
+      "path": [
+        "help"
+      ],
+      "action": {
+        "id": "help",
+        "module": "platform",
+        "summary": "显示帮助：概览 / 模块 / 单条命令（--all 看全表；同 nx-rh <命令> --help）",
+        "usage": "help",
+        "http": null
+      },
+      "children": []
+    },
+    {
+      "name": "serve",
+      "path": [
+        "serve"
+      ],
+      "action": {
+        "id": "serve",
+        "module": "platform",
+        "summary": "启动 Web 面板（默认 :7800；[dir] 指定项目根；--port N 改端口；--no-open 不开浏览器；--allow-origin 收紧跨域来源；端口上已是本服务则直接打开它；NX_SERVE_NO_OPEN=1 全局不开浏览器）",
+        "usage": "serve",
+        "http": null
+      },
+      "children": []
+    },
+    {
+      "name": "version",
+      "path": [
+        "version"
+      ],
+      "action": {
+        "id": "version",
+        "module": "platform",
+        "summary": "显示版本",
+        "usage": "version",
+        "http": null
+      },
+      "children": []
+    },
+    {
+      "name": "bootstrap",
+      "path": [
+        "bootstrap"
+      ],
+      "action": {
+        "id": "system.bootstrap",
+        "module": "system",
+        "summary": "聚合上下文：版本 / 存储路径 / 设置 / 适配器 / 最近项目 / 命令表",
+        "usage": "bootstrap",
+        "http": "GET /api/bootstrap"
+      },
+      "children": []
+    },
+    {
+      "name": "show",
+      "path": [
+        "show"
+      ],
+      "action": {
+        "id": "system.bootstrap",
+        "module": "system",
+        "summary": "聚合上下文：版本 / 存储路径 / 设置 / 适配器 / 最近项目 / 命令表",
+        "usage": "show",
+        "http": "GET /api/bootstrap"
+      },
+      "children": []
+    },
+    {
+      "name": "health",
+      "path": [
+        "health"
+      ],
+      "action": {
+        "id": "system.health",
+        "module": "system",
+        "summary": "健康检查（进程存活 + 存储可达 + 当前作用域）",
+        "usage": "health",
+        "http": "GET /api/health"
+      },
+      "children": []
+    },
+    {
+      "name": "recents",
+      "path": [
+        "recents"
+      ],
+      "action": {
+        "id": "system.recents",
+        "module": "system",
+        "summary": "最近项目目录清单（跨作用域，最近在前）",
+        "usage": "recents",
+        "http": "GET /api/recents"
+      },
+      "children": [
+        {
+          "name": "remove",
+          "path": [
+            "recents",
+            "remove"
+          ],
+          "action": {
+            "id": "system.recents.remove",
+            "module": "system",
+            "summary": "从最近项目移除（不动磁盘）",
+            "usage": "recents remove",
+            "http": "DELETE /api/recents"
+          },
+          "children": []
+        },
+        {
+          "name": "add",
+          "path": [
+            "recents",
+            "add"
+          ],
+          "action": {
+            "id": "system.recents.touch",
+            "module": "system",
+            "summary": "把一个目录登记为最近项目",
+            "usage": "recents add",
+            "http": "POST /api/recents"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "routes",
+      "path": [
+        "routes"
+      ],
+      "action": {
+        "id": "system.routes",
+        "module": "system",
+        "summary": "命令 ↔ 路由对照表（--module 过滤；--http 反查命令）",
+        "usage": "routes",
+        "http": null
+      },
+      "children": []
+    },
+    {
+      "name": "skill",
+      "path": [
+        "skill"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "hub",
+          "path": [
+            "skill",
+            "hub"
+          ],
+          "action": {
+            "id": "skill.hub",
+            "module": "skills",
+            "summary": "查看 / 设置当前主订阅源",
+            "usage": "skill hub",
+            "http": null
+          },
+          "children": [
+            {
+              "name": "add",
+              "path": [
+                "skill",
+                "hub",
+                "add"
+              ],
+              "action": {
+                "id": "skill.add",
+                "module": "skills",
+                "summary": "在订阅源新建一个 skill（已存在同名则报冲突）",
+                "usage": "skill hub add",
+                "http": "POST /api/skills"
+              },
+              "children": []
+            },
+            {
+              "name": "dedupe",
+              "path": [
+                "skill",
+                "hub",
+                "dedupe"
+              ],
+              "action": {
+                "id": "skill.hub.dedupe",
+                "module": "skills",
+                "summary": "跨源重复/冲突唯一化：--source 指定以哪份实文件为准，其余 --as link（转链接）| delete（删除）",
+                "usage": "skill hub dedupe",
+                "http": "POST /api/skills/dedupe"
+              },
+              "children": []
+            },
+            {
+              "name": "dedupe-all",
+              "path": [
+                "skill",
+                "hub",
+                "dedupe-all"
+              ],
+              "action": {
+                "id": "skill.hub.dedupe-all",
+                "module": "skills",
+                "summary": "批量唯一化：重复/冲突组都以主源实文件为准，其余 --as link（转链接）| delete（删除）",
+                "usage": "skill hub dedupe-all",
+                "http": "POST /api/skills/dedupe-all"
+              },
+              "children": []
+            },
+            {
+              "name": "purge",
+              "path": [
+                "skill",
+                "hub",
+                "purge"
+              ],
+              "action": {
+                "id": "skill.purge",
+                "module": "skills",
+                "summary": "彻底删除 skill：所有平台安装位置 + 订阅源里的实文件（<name...> 可批量；--dry-run 先看清单）",
+                "usage": "skill hub purge",
+                "http": "POST /api/skills/purge"
+              },
+              "children": []
+            },
+            {
+              "name": "remove",
+              "path": [
+                "skill",
+                "hub",
+                "remove"
+              ],
+              "action": {
+                "id": "skill.remove",
+                "module": "skills",
+                "summary": "从订阅源删除 skill（目标侧还有引用时返回 blocked，--force 继续）",
+                "usage": "skill hub remove",
+                "http": "DELETE /api/skills/:name"
+              },
+              "children": []
+            },
+            {
+              "name": "update",
+              "path": [
+                "skill",
+                "hub",
+                "update"
+              ],
+              "action": {
+                "id": "skill.update",
+                "module": "skills",
+                "summary": "改写订阅源 skill 的 SKILL.md 全文（须含 name/description frontmatter）",
+                "usage": "skill hub update",
+                "http": "PATCH /api/skills/:name"
+              },
+              "children": []
+            },
+            {
+              "name": "adapters",
+              "path": [
+                "skill",
+                "hub",
+                "adapters"
+              ],
+              "action": {
+                "id": "skill.adapters",
+                "module": "skills",
+                "summary": "平台适配器清单（每平台的项目级 / 用户级绝对安装位置）",
+                "usage": "skill hub adapters",
+                "http": "GET /api/skills/adapters"
+              },
+              "children": []
+            },
+            {
+              "name": "main",
+              "path": [
+                "skill",
+                "hub",
+                "main"
+              ],
+              "action": {
+                "id": "skill.hub",
+                "module": "skills",
+                "summary": "查看 / 设置当前主订阅源",
+                "usage": "skill hub main",
+                "http": null
+              },
+              "children": []
+            },
+            {
+              "name": "subscribe",
+              "path": [
+                "skill",
+                "hub",
+                "subscribe"
+              ],
+              "action": {
+                "id": "skill.hub.add",
+                "module": "skills",
+                "summary": "订阅一个 skill 目录（本地路径）；外部 skill 用 skill hub remote import 导入远程订阅",
+                "usage": "skill hub subscribe",
+                "http": "POST /api/skills/sources"
+              },
+              "children": []
+            },
+            {
+              "name": "check",
+              "path": [
+                "skill",
+                "hub",
+                "check"
+              ],
+              "action": {
+                "id": "skill.hub.check",
+                "module": "skills",
+                "summary": "订阅源健康检查：目录缺失 / 空源 / 嵌套订阅 / 重复根 / 跨源同名冲突",
+                "usage": "skill hub check",
+                "http": "GET /api/skills/hub-check"
+              },
+              "children": []
+            },
+            {
+              "name": "refresh",
+              "path": [
+                "skill",
+                "hub",
+                "refresh"
+              ],
+              "action": {
+                "id": "skill.hub.refresh",
+                "module": "skills",
+                "summary": "扫描订阅源并与上次快照对比，报告 +新增/-移除/~变更（[source]=路径，缺省全部；首次只建基准）",
+                "usage": "skill hub refresh",
+                "http": "POST /api/skills/refresh"
+              },
+              "children": []
+            },
+            {
+              "name": "unsubscribe",
+              "path": [
+                "skill",
+                "hub",
+                "unsubscribe"
+              ],
+              "action": {
+                "id": "skill.hub.remove",
+                "module": "skills",
+                "summary": "取消订阅（不动磁盘）",
+                "usage": "skill hub unsubscribe",
+                "http": "DELETE /api/skills/sources"
+              },
+              "children": []
+            },
+            {
+              "name": "sources",
+              "path": [
+                "skill",
+                "hub",
+                "sources"
+              ],
+              "action": {
+                "id": "skill.sources",
+                "module": "skills",
+                "summary": "订阅源清单（* 为当前主源）",
+                "usage": "skill hub sources",
+                "http": "GET /api/skills/sources"
+              },
+              "children": []
+            },
+            {
+              "name": "merge",
+              "path": [
+                "skill",
+                "hub",
+                "merge"
+              ],
+              "action": {
+                "id": "skill.merge",
+                "module": "skills",
+                "summary": "diff3-lite 三方合并原语（CLI 传文件路径，HTTP 传文本）",
+                "usage": "skill hub merge",
+                "http": "POST /api/util/merge"
+              },
+              "children": []
+            },
+            {
+              "name": "platform",
+              "path": [
+                "skill",
+                "hub",
+                "platform"
+              ],
+              "action": {
+                "id": "setting.platforms",
+                "module": "skills",
+                "summary": "查看 / 设置启用的平台（首个为默认平台）",
+                "usage": "skill hub platform",
+                "http": null
+              },
+              "children": []
+            },
+            {
+              "name": "project",
+              "path": [
+                "skill",
+                "hub",
+                "project"
+              ],
+              "action": null,
+              "children": [
+                {
+                  "name": "add",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "project",
+                    "add"
+                  ],
+                  "action": {
+                    "id": "skill.project.add",
+                    "module": "skills",
+                    "summary": "添加项目目录候选",
+                    "usage": "skill hub project add",
+                    "http": "POST /api/skills/project"
+                  },
+                  "children": []
+                },
+                {
+                  "name": "list",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "project",
+                    "list"
+                  ],
+                  "action": {
+                    "id": "skill.project.list",
+                    "module": "skills",
+                    "summary": "项目目录候选清单",
+                    "usage": "skill hub project list",
+                    "http": null
+                  },
+                  "children": []
+                },
+                {
+                  "name": "remove",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "project",
+                    "remove"
+                  ],
+                  "action": {
+                    "id": "skill.project.remove",
+                    "module": "skills",
+                    "summary": "从候选移除项目目录（不动磁盘）",
+                    "usage": "skill hub project remove",
+                    "http": "DELETE /api/skills/project"
+                  },
+                  "children": []
+                },
+                {
+                  "name": "skills",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "project",
+                    "skills"
+                  ],
+                  "action": {
+                    "id": "skill.project.skills",
+                    "module": "skills",
+                    "summary": "当前项目目录里的 skill（扫全部适配器项目级目录，标注是否已在订阅源）",
+                    "usage": "skill hub project skills",
+                    "http": "GET /api/skills/project-skills"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "cat",
+              "path": [
+                "skill",
+                "hub",
+                "cat"
+              ],
+              "action": {
+                "id": "skill.cat",
+                "module": "skills",
+                "summary": "输出 skill 全文（SKILL.md 或 --ref <相对路径>），订阅源与不在订阅源的平台副本都能读",
+                "usage": "skill hub cat",
+                "http": "GET /api/skills/content"
+              },
+              "children": []
+            },
+            {
+              "name": "list",
+              "path": [
+                "skill",
+                "hub",
+                "list"
+              ],
+              "action": {
+                "id": "skill.list",
+                "module": "skills",
+                "summary": "列出订阅源 skill（名称 / 来源目录 / 描述 + 各目标迁移状态）",
+                "usage": "skill hub list",
+                "http": "GET /api/skills"
+              },
+              "children": []
+            },
+            {
+              "name": "search",
+              "path": [
+                "skill",
+                "hub",
+                "search"
+              ],
+              "action": {
+                "id": "skill.hub.search",
+                "module": "skills",
+                "summary": "搜 skills.sh 注册表（[--owner <o>] 限定组织/用户；结果含来源与安装量，可直接 subscribe）",
+                "usage": "skill hub search",
+                "http": "GET /api/skills/search"
+              },
+              "children": []
+            },
+            {
+              "name": "show",
+              "path": [
+                "skill",
+                "hub",
+                "show"
+              ],
+              "action": {
+                "id": "skill.show",
+                "module": "skills",
+                "summary": "查看单个 skill：完整描述 + 来源目录 + 各平台安装状态与当前形态",
+                "usage": "skill hub show",
+                "http": "GET /api/skills/detail"
+              },
+              "children": []
+            },
+            {
+              "name": "remote",
+              "path": [
+                "skill",
+                "hub",
+                "remote"
+              ],
+              "action": null,
+              "children": [
+                {
+                  "name": "add",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "remote",
+                    "add"
+                  ],
+                  "action": {
+                    "id": "skill.hub.remote.add",
+                    "module": "skills",
+                    "summary": "在远程订阅里添加一个手写定义（--description / --content）",
+                    "usage": "skill hub remote add",
+                    "http": "POST /api/skills/remote"
+                  },
+                  "children": []
+                },
+                {
+                  "name": "check",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "remote",
+                    "check"
+                  ],
+                  "action": {
+                    "id": "skill.hub.remote.check",
+                    "module": "skills",
+                    "summary": "检查上游有没有新版本（目录级指纹比对；<name...> 只查指定；只读，不改磁盘）",
+                    "usage": "skill hub remote check",
+                    "http": "GET /api/skills/remote/check"
+                  },
+                  "children": []
+                },
+                {
+                  "name": "import",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "remote",
+                    "import"
+                  ],
+                  "action": {
+                    "id": "skill.hub.remote.import",
+                    "module": "skills",
+                    "summary": "从远程规格导入到远程订阅（owner/repo、git URL、归档 URL；--name 只导一个；--dry-run 只列清单）",
+                    "usage": "skill hub remote import",
+                    "http": "POST /api/skills/remote/import"
+                  },
+                  "children": []
+                },
+                {
+                  "name": "install",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "remote",
+                    "install"
+                  ],
+                  "action": {
+                    "id": "skill.hub.remote.install",
+                    "module": "skills",
+                    "summary": "从远程规格导入并装到平台目录（默认用户级；--name 只导一个；--platform 指定平台；--dry-run 只列清单）",
+                    "usage": "skill hub remote install",
+                    "http": "POST /api/skills/remote/install"
+                  },
+                  "children": []
+                },
+                {
+                  "name": "list",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "remote",
+                    "list"
+                  ],
+                  "action": {
+                    "id": "skill.hub.remote.list",
+                    "module": "skills",
+                    "summary": "远程订阅内容：skill 及其来源 / 版本指纹 / 安装状态 / 导入与更新时间",
+                    "usage": "skill hub remote list",
+                    "http": "GET /api/skills/remote"
+                  },
+                  "children": []
+                },
+                {
+                  "name": "remove",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "remote",
+                    "remove"
+                  ],
+                  "action": {
+                    "id": "skill.hub.remote.remove",
+                    "module": "skills",
+                    "summary": "从远程订阅里移除 skill（<name...> 批量；平台侧副本另行 purge）",
+                    "usage": "skill hub remote remove",
+                    "http": "POST /api/skills/remote/remove"
+                  },
+                  "children": []
+                },
+                {
+                  "name": "update",
+                  "path": [
+                    "skill",
+                    "hub",
+                    "remote",
+                    "update"
+                  ],
+                  "action": {
+                    "id": "skill.hub.remote.update",
+                    "module": "skills",
+                    "summary": "按来源重拉更新远程订阅（指纹变了才换；<name...> 只更新指定；--prune 连上游已删的一起清）",
+                    "usage": "skill hub remote update",
+                    "http": "POST /api/skills/remote/update"
+                  },
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "materialize",
+              "path": [
+                "skill",
+                "hub",
+                "materialize"
+              ],
+              "action": {
+                "id": "skill.materialize",
+                "module": "skills",
+                "summary": "把目标侧的链接转换为实体副本",
+                "usage": "skill hub materialize",
+                "http": "POST /api/skills/materialize"
+              },
+              "children": []
+            },
+            {
+              "name": "migrate",
+              "path": [
+                "skill",
+                "hub",
+                "migrate"
+              ],
+              "action": {
+                "id": "skill.migrate",
+                "module": "skills",
+                "summary": "订阅源 → 平台目录（<name...> | --all | --include；--exclude/--match 精筛；--dry-run 预演）",
+                "usage": "skill hub migrate",
+                "http": "POST /api/skills/migrate"
+              },
+              "children": []
+            },
+            {
+              "name": "submit",
+              "path": [
+                "skill",
+                "hub",
+                "submit"
+              ],
+              "action": {
+                "id": "skill.submit",
+                "module": "skills",
+                "summary": "平台副本 → 订阅源（<name...> | --all 取「不在订阅源」那批；提交后删除目标实文件）",
+                "usage": "skill hub submit",
+                "http": "POST /api/skills/submit"
+              },
+              "children": []
+            },
+            {
+              "name": "unmigrate",
+              "path": [
+                "skill",
+                "hub",
+                "unmigrate"
+              ],
+              "action": {
+                "id": "skill.unmigrate",
+                "module": "skills",
+                "summary": "撤销迁移（<name...> | --all | --include；--exclude/--match 精筛；--dry-run 预演）",
+                "usage": "skill hub unmigrate",
+                "http": "POST /api/skills/unmigrate"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "add",
+          "path": [
+            "skill",
+            "add"
+          ],
+          "action": {
+            "id": "skill.add",
+            "module": "skills",
+            "summary": "在订阅源新建一个 skill（已存在同名则报冲突）",
+            "usage": "skill add",
+            "http": "POST /api/skills"
+          },
+          "children": []
+        },
+        {
+          "name": "purge",
+          "path": [
+            "skill",
+            "purge"
+          ],
+          "action": {
+            "id": "skill.purge",
+            "module": "skills",
+            "summary": "彻底删除 skill：所有平台安装位置 + 订阅源里的实文件（<name...> 可批量；--dry-run 先看清单）",
+            "usage": "skill purge",
+            "http": "POST /api/skills/purge"
+          },
+          "children": []
+        },
+        {
+          "name": "remove",
+          "path": [
+            "skill",
+            "remove"
+          ],
+          "action": {
+            "id": "skill.remove",
+            "module": "skills",
+            "summary": "从订阅源删除 skill（目标侧还有引用时返回 blocked，--force 继续）",
+            "usage": "skill remove",
+            "http": "DELETE /api/skills/:name"
+          },
+          "children": []
+        },
+        {
+          "name": "update",
+          "path": [
+            "skill",
+            "update"
+          ],
+          "action": {
+            "id": "skill.update",
+            "module": "skills",
+            "summary": "改写订阅源 skill 的 SKILL.md 全文（须含 name/description frontmatter）",
+            "usage": "skill update",
+            "http": "PATCH /api/skills/:name"
+          },
+          "children": []
+        },
+        {
+          "name": "adapters",
+          "path": [
+            "skill",
+            "adapters"
+          ],
+          "action": {
+            "id": "skill.adapters",
+            "module": "skills",
+            "summary": "平台适配器清单（每平台的项目级 / 用户级绝对安装位置）",
+            "usage": "skill adapters",
+            "http": "GET /api/skills/adapters"
+          },
+          "children": []
+        },
+        {
+          "name": "refresh",
+          "path": [
+            "skill",
+            "refresh"
+          ],
+          "action": {
+            "id": "skill.hub.refresh",
+            "module": "skills",
+            "summary": "扫描订阅源并与上次快照对比，报告 +新增/-移除/~变更（[source]=路径，缺省全部；首次只建基准）",
+            "usage": "skill refresh",
+            "http": "POST /api/skills/refresh"
+          },
+          "children": []
+        },
+        {
+          "name": "sources",
+          "path": [
+            "skill",
+            "sources"
+          ],
+          "action": {
+            "id": "skill.sources",
+            "module": "skills",
+            "summary": "订阅源清单（* 为当前主源）",
+            "usage": "skill sources",
+            "http": "GET /api/skills/sources"
+          },
+          "children": []
+        },
+        {
+          "name": "merge",
+          "path": [
+            "skill",
+            "merge"
+          ],
+          "action": {
+            "id": "skill.merge",
+            "module": "skills",
+            "summary": "diff3-lite 三方合并原语（CLI 传文件路径，HTTP 传文本）",
+            "usage": "skill merge",
+            "http": "POST /api/util/merge"
+          },
+          "children": []
+        },
+        {
+          "name": "platform",
+          "path": [
+            "skill",
+            "platform"
+          ],
+          "action": {
+            "id": "setting.platforms",
+            "module": "skills",
+            "summary": "查看 / 设置启用的平台（首个为默认平台）",
+            "usage": "skill platform",
+            "http": null
+          },
+          "children": []
+        },
+        {
+          "name": "project",
+          "path": [
+            "skill",
+            "project"
+          ],
+          "action": {
+            "id": "skill.project.list",
+            "module": "skills",
+            "summary": "项目目录候选清单",
+            "usage": "skill project",
+            "http": null
+          },
+          "children": [
+            {
+              "name": "add",
+              "path": [
+                "skill",
+                "project",
+                "add"
+              ],
+              "action": {
+                "id": "skill.project.add",
+                "module": "skills",
+                "summary": "添加项目目录候选",
+                "usage": "skill project add",
+                "http": "POST /api/skills/project"
+              },
+              "children": []
+            },
+            {
+              "name": "list",
+              "path": [
+                "skill",
+                "project",
+                "list"
+              ],
+              "action": {
+                "id": "skill.project.list",
+                "module": "skills",
+                "summary": "项目目录候选清单",
+                "usage": "skill project list",
+                "http": null
+              },
+              "children": []
+            },
+            {
+              "name": "remove",
+              "path": [
+                "skill",
+                "project",
+                "remove"
+              ],
+              "action": {
+                "id": "skill.project.remove",
+                "module": "skills",
+                "summary": "从候选移除项目目录（不动磁盘）",
+                "usage": "skill project remove",
+                "http": "DELETE /api/skills/project"
+              },
+              "children": []
+            },
+            {
+              "name": "skills",
+              "path": [
+                "skill",
+                "project",
+                "skills"
+              ],
+              "action": {
+                "id": "skill.project.skills",
+                "module": "skills",
+                "summary": "当前项目目录里的 skill（扫全部适配器项目级目录，标注是否已在订阅源）",
+                "usage": "skill project skills",
+                "http": "GET /api/skills/project-skills"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "cat",
+          "path": [
+            "skill",
+            "cat"
+          ],
+          "action": {
+            "id": "skill.cat",
+            "module": "skills",
+            "summary": "输出 skill 全文（SKILL.md 或 --ref <相对路径>），订阅源与不在订阅源的平台副本都能读",
+            "usage": "skill cat",
+            "http": "GET /api/skills/content"
+          },
+          "children": []
+        },
+        {
+          "name": "scan",
+          "path": [
+            "skill",
+            "scan"
+          ],
+          "action": {
+            "id": "skill.list",
+            "module": "skills",
+            "summary": "列出订阅源 skill（名称 / 来源目录 / 描述 + 各目标迁移状态）",
+            "usage": "skill scan",
+            "http": "GET /api/skills"
+          },
+          "children": []
+        },
+        {
+          "name": "search",
+          "path": [
+            "skill",
+            "search"
+          ],
+          "action": {
+            "id": "skill.hub.search",
+            "module": "skills",
+            "summary": "搜 skills.sh 注册表（[--owner <o>] 限定组织/用户；结果含来源与安装量，可直接 subscribe）",
+            "usage": "skill search",
+            "http": "GET /api/skills/search"
+          },
+          "children": []
+        },
+        {
+          "name": "show",
+          "path": [
+            "skill",
+            "show"
+          ],
+          "action": {
+            "id": "skill.show",
+            "module": "skills",
+            "summary": "查看单个 skill：完整描述 + 来源目录 + 各平台安装状态与当前形态",
+            "usage": "skill show",
+            "http": "GET /api/skills/detail"
+          },
+          "children": []
+        },
+        {
+          "name": "describe",
+          "path": [
+            "skill",
+            "describe"
+          ],
+          "action": {
+            "id": "skill.show",
+            "module": "skills",
+            "summary": "查看单个 skill：完整描述 + 来源目录 + 各平台安装状态与当前形态",
+            "usage": "skill describe",
+            "http": "GET /api/skills/detail"
+          },
+          "children": []
+        },
+        {
+          "name": "remote",
+          "path": [
+            "skill",
+            "remote"
+          ],
+          "action": null,
+          "children": [
+            {
+              "name": "add",
+              "path": [
+                "skill",
+                "remote",
+                "add"
+              ],
+              "action": {
+                "id": "skill.hub.remote.add",
+                "module": "skills",
+                "summary": "在远程订阅里添加一个手写定义（--description / --content）",
+                "usage": "skill remote add",
+                "http": "POST /api/skills/remote"
+              },
+              "children": []
+            },
+            {
+              "name": "check",
+              "path": [
+                "skill",
+                "remote",
+                "check"
+              ],
+              "action": {
+                "id": "skill.hub.remote.check",
+                "module": "skills",
+                "summary": "检查上游有没有新版本（目录级指纹比对；<name...> 只查指定；只读，不改磁盘）",
+                "usage": "skill remote check",
+                "http": "GET /api/skills/remote/check"
+              },
+              "children": []
+            },
+            {
+              "name": "import",
+              "path": [
+                "skill",
+                "remote",
+                "import"
+              ],
+              "action": {
+                "id": "skill.hub.remote.import",
+                "module": "skills",
+                "summary": "从远程规格导入到远程订阅（owner/repo、git URL、归档 URL；--name 只导一个；--dry-run 只列清单）",
+                "usage": "skill remote import",
+                "http": "POST /api/skills/remote/import"
+              },
+              "children": []
+            },
+            {
+              "name": "install",
+              "path": [
+                "skill",
+                "remote",
+                "install"
+              ],
+              "action": {
+                "id": "skill.hub.remote.install",
+                "module": "skills",
+                "summary": "从远程规格导入并装到平台目录（默认用户级；--name 只导一个；--platform 指定平台；--dry-run 只列清单）",
+                "usage": "skill remote install",
+                "http": "POST /api/skills/remote/install"
+              },
+              "children": []
+            },
+            {
+              "name": "list",
+              "path": [
+                "skill",
+                "remote",
+                "list"
+              ],
+              "action": {
+                "id": "skill.hub.remote.list",
+                "module": "skills",
+                "summary": "远程订阅内容：skill 及其来源 / 版本指纹 / 安装状态 / 导入与更新时间",
+                "usage": "skill remote list",
+                "http": "GET /api/skills/remote"
+              },
+              "children": []
+            },
+            {
+              "name": "remove",
+              "path": [
+                "skill",
+                "remote",
+                "remove"
+              ],
+              "action": {
+                "id": "skill.hub.remote.remove",
+                "module": "skills",
+                "summary": "从远程订阅里移除 skill（<name...> 批量；平台侧副本另行 purge）",
+                "usage": "skill remote remove",
+                "http": "POST /api/skills/remote/remove"
+              },
+              "children": []
+            },
+            {
+              "name": "update",
+              "path": [
+                "skill",
+                "remote",
+                "update"
+              ],
+              "action": {
+                "id": "skill.hub.remote.update",
+                "module": "skills",
+                "summary": "按来源重拉更新远程订阅（指纹变了才换；<name...> 只更新指定；--prune 连上游已删的一起清）",
+                "usage": "skill remote update",
+                "http": "POST /api/skills/remote/update"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "materialize",
+          "path": [
+            "skill",
+            "materialize"
+          ],
+          "action": {
+            "id": "skill.materialize",
+            "module": "skills",
+            "summary": "把目标侧的链接转换为实体副本",
+            "usage": "skill materialize",
+            "http": "POST /api/skills/materialize"
+          },
+          "children": []
+        },
+        {
+          "name": "migrate",
+          "path": [
+            "skill",
+            "migrate"
+          ],
+          "action": {
+            "id": "skill.migrate",
+            "module": "skills",
+            "summary": "订阅源 → 平台目录（<name...> | --all | --include；--exclude/--match 精筛；--dry-run 预演）",
+            "usage": "skill migrate",
+            "http": "POST /api/skills/migrate"
+          },
+          "children": []
+        },
+        {
+          "name": "adapt",
+          "path": [
+            "skill",
+            "adapt"
+          ],
+          "action": {
+            "id": "skill.migrate",
+            "module": "skills",
+            "summary": "订阅源 → 平台目录（<name...> | --all | --include；--exclude/--match 精筛；--dry-run 预演）",
+            "usage": "skill adapt",
+            "http": "POST /api/skills/migrate"
+          },
+          "children": []
+        },
+        {
+          "name": "submit",
+          "path": [
+            "skill",
+            "submit"
+          ],
+          "action": {
+            "id": "skill.submit",
+            "module": "skills",
+            "summary": "平台副本 → 订阅源（<name...> | --all 取「不在订阅源」那批；提交后删除目标实文件）",
+            "usage": "skill submit",
+            "http": "POST /api/skills/submit"
+          },
+          "children": []
+        },
+        {
+          "name": "unmigrate",
+          "path": [
+            "skill",
+            "unmigrate"
+          ],
+          "action": {
+            "id": "skill.unmigrate",
+            "module": "skills",
+            "summary": "撤销迁移（<name...> | --all | --include；--exclude/--match 精筛；--dry-run 预演）",
+            "usage": "skill unmigrate",
+            "http": "POST /api/skills/unmigrate"
+          },
+          "children": []
+        },
+        {
+          "name": "get",
+          "path": [
+            "skill",
+            "get"
+          ],
+          "action": {
+            "id": "bundled.get",
+            "module": "bundled",
+            "summary": "输出内置 skill 全文（prefix + sentinel + 正文 + install 状态），并顺手装到本机",
+            "usage": "skill get",
+            "http": "GET /api/bundled/content"
+          },
+          "children": []
+        },
+        {
+          "name": "groups",
+          "path": [
+            "skill",
+            "groups"
+          ],
+          "action": {
+            "id": "bundled.groups",
+            "module": "bundled",
+            "summary": "列出可装的 group（groups.json 的组名 → 它包含哪些 skill）",
+            "usage": "skill groups",
+            "http": "GET /api/bundled/groups"
+          },
+          "children": []
+        },
+        {
+          "name": "install",
+          "path": [
+            "skill",
+            "install"
+          ],
+          "action": {
+            "id": "bundled.install",
+            "module": "bundled",
+            "summary": "安装内置 skill 到 skills 目录（默认 nx-rh → ~/.claude/skills；--group <key> 一键装一组；--all 装全部并直接覆盖）",
+            "usage": "skill install",
+            "http": "POST /api/bundled/install"
+          },
+          "children": [
+            {
+              "name": "--list",
+              "path": [
+                "skill",
+                "install",
+                "--list"
+              ],
+              "action": {
+                "id": "bundled.list",
+                "module": "bundled",
+                "summary": "列出包内自带 skill（含文件数与描述）+ 默认装哪个 + 有哪些 group",
+                "usage": "skill install --list",
+                "http": "GET /api/bundled"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "list",
+          "path": [
+            "skill",
+            "list"
+          ],
+          "action": {
+            "id": "bundled.list",
+            "module": "bundled",
+            "summary": "列出包内自带 skill（含文件数与描述）+ 默认装哪个 + 有哪些 group",
+            "usage": "skill list",
+            "http": "GET /api/bundled"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "setting",
+      "path": [
+        "setting"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "get",
+          "path": [
+            "setting",
+            "get"
+          ],
+          "action": {
+            "id": "setting.get",
+            "module": "settings",
+            "summary": "读取设置（可跟单个键名）",
+            "usage": "setting get",
+            "http": null
+          },
+          "children": []
+        },
+        {
+          "name": "set",
+          "path": [
+            "setting",
+            "set"
+          ],
+          "action": {
+            "id": "setting.set",
+            "module": "settings",
+            "summary": "写入设置，支持一次多个（key=value）",
+            "usage": "setting set",
+            "http": "POST /api/settings"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "env",
+      "path": [
+        "env"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "get",
+          "path": [
+            "env",
+            "get"
+          ],
+          "action": {
+            "id": "env.get",
+            "module": "env",
+            "summary": "查看单个变量（两个 scope 的值 + 遮蔽判断）",
+            "usage": "env get",
+            "http": "GET /api/env/:name"
+          },
+          "children": []
+        },
+        {
+          "name": "list",
+          "path": [
+            "env",
+            "list"
+          ],
+          "action": {
+            "id": "env.list",
+            "module": "env",
+            "summary": "列出变量（不带 --scope 时合并两scope并标注遮蔽）",
+            "usage": "env list",
+            "http": "GET /api/env"
+          },
+          "children": []
+        },
+        {
+          "name": "path",
+          "path": [
+            "env",
+            "path"
+          ],
+          "action": null,
+          "children": [
+            {
+              "name": "add",
+              "path": [
+                "env",
+                "path",
+                "add"
+              ],
+              "action": {
+                "id": "env.path.add",
+                "module": "env",
+                "summary": "把一个目录加进 PATH（默认追加在末尾，--first 前置）",
+                "usage": "env path add",
+                "http": "POST /api/env/path"
+              },
+              "children": []
+            },
+            {
+              "name": "list",
+              "path": [
+                "env",
+                "path",
+                "list"
+              ],
+              "action": {
+                "id": "env.path.list",
+                "module": "env",
+                "summary": "按条目列出 PATH（不手拼字符串）",
+                "usage": "env path list",
+                "http": "GET /api/env/path"
+              },
+              "children": []
+            },
+            {
+              "name": "remove",
+              "path": [
+                "env",
+                "path",
+                "remove"
+              ],
+              "action": {
+                "id": "env.path.remove",
+                "module": "env",
+                "summary": "从 PATH 移除一个目录（不存在时幂等跳过；不会让 PATH 变空）",
+                "usage": "env path remove",
+                "http": "DELETE /api/env/path"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "remove",
+          "path": [
+            "env",
+            "remove"
+          ],
+          "action": {
+            "id": "env.remove",
+            "module": "env",
+            "summary": "删除变量（不存在时幂等跳过，不算错误）",
+            "usage": "env remove",
+            "http": "DELETE /api/env/:name"
+          },
+          "children": []
+        },
+        {
+          "name": "set",
+          "path": [
+            "env",
+            "set"
+          ],
+          "action": {
+            "id": "env.set",
+            "module": "env",
+            "summary": "写入变量（upsert；已存在的变量保留其原始大小写与类型）",
+            "usage": "env set",
+            "http": "PUT /api/env/:name"
+          },
+          "children": []
+        },
+        {
+          "name": "snapshot",
+          "path": [
+            "env",
+            "snapshot"
+          ],
+          "action": null,
+          "children": [
+            {
+              "name": "list",
+              "path": [
+                "env",
+                "snapshot",
+                "list"
+              ],
+              "action": {
+                "id": "env.snapshot.list",
+                "module": "env",
+                "summary": "列出快照（每次写操作前自动生成）",
+                "usage": "env snapshot list",
+                "http": "GET /api/env/snapshots"
+              },
+              "children": []
+            },
+            {
+              "name": "restore",
+              "path": [
+                "env",
+                "snapshot",
+                "restore"
+              ],
+              "action": {
+                "id": "env.snapshot.restore",
+                "module": "env",
+                "summary": "恢复快照（恢复前会自动再存一份，所以恢复本身可被恢复）",
+                "usage": "env snapshot restore",
+                "http": "POST /api/env/snapshots/:id/restore"
+              },
+              "children": []
+            },
+            {
+              "name": "save",
+              "path": [
+                "env",
+                "snapshot",
+                "save"
+              ],
+              "action": {
+                "id": "env.snapshot.save",
+                "module": "env",
+                "summary": "手动存一份快照（比如准备在别处改注册表之前）",
+                "usage": "env snapshot save",
+                "http": "POST /api/env/snapshots"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "status",
+          "path": [
+            "env",
+            "status"
+          ],
+          "action": {
+            "id": "env.status",
+            "module": "env",
+            "summary": "能力探测：平台 / 驱动 / 是否提权 / 系统级可否写",
+            "usage": "env status",
+            "http": "GET /api/env/status"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "bundled",
+      "path": [
+        "bundled"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "groups",
+          "path": [
+            "bundled",
+            "groups"
+          ],
+          "action": {
+            "id": "bundled.groups",
+            "module": "bundled",
+            "summary": "列出可装的 group（groups.json 的组名 → 它包含哪些 skill）",
+            "usage": "bundled groups",
+            "http": "GET /api/bundled/groups"
+          },
+          "children": []
+        },
+        {
+          "name": "list",
+          "path": [
+            "bundled",
+            "list"
+          ],
+          "action": {
+            "id": "bundled.list",
+            "module": "bundled",
+            "summary": "列出包内自带 skill（含文件数与描述）+ 默认装哪个 + 有哪些 group",
+            "usage": "bundled list",
+            "http": "GET /api/bundled"
+          },
+          "children": []
+        }
+      ]
+    },
+    {
+      "name": "mcp",
+      "path": [
+        "mcp"
+      ],
+      "action": null,
+      "children": [
+        {
+          "name": "config",
+          "path": [
+            "mcp",
+            "config"
+          ],
+          "action": {
+            "id": "mcp.config",
+            "module": "mcp",
+            "summary": "读取 MCP 服务器配置（mcpServers 形状）",
+            "usage": "mcp config",
+            "http": "GET /api/mcp/config"
+          },
+          "children": [
+            {
+              "name": "set",
+              "path": [
+                "mcp",
+                "config",
+                "set"
+              ],
+              "action": {
+                "id": "mcp.config.set",
+                "module": "mcp",
+                "summary": "整体写入 MCP 服务器配置（--file <json 文件>，或直接传 mcpServers 对象）",
+                "usage": "mcp config set",
+                "http": "POST /api/mcp/config"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "server",
+          "path": [
+            "mcp",
+            "server"
+          ],
+          "action": null,
+          "children": [
+            {
+              "name": "add",
+              "path": [
+                "mcp",
+                "server",
+                "add"
+              ],
+              "action": {
+                "id": "mcp.server.add",
+                "module": "mcp",
+                "summary": "新增 / 覆盖一个 MCP 服务器（--config '{\"command\":\"npx\",...}'）",
+                "usage": "mcp server add",
+                "http": "POST /api/mcp/server"
+              },
+              "children": []
+            },
+            {
+              "name": "remove",
+              "path": [
+                "mcp",
+                "server",
+                "remove"
+              ],
+              "action": {
+                "id": "mcp.server.remove",
+                "module": "mcp",
+                "summary": "移除一个 MCP 服务器配置",
+                "usage": "mcp server remove",
+                "http": "DELETE /api/mcp/server/:name"
+              },
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "call",
+          "path": [
+            "mcp",
+            "call"
+          ],
+          "action": {
+            "id": "mcp.call",
+            "module": "mcp",
+            "summary": "触发一个 MCP 工具（--args '{\"k\":\"v\"}'），返回原始结果",
+            "usage": "mcp call",
+            "http": "POST /api/mcp/call"
+          },
+          "children": []
+        },
+        {
+          "name": "disconnect",
+          "path": [
+            "mcp",
+            "disconnect"
+          ],
+          "action": {
+            "id": "mcp.disconnect",
+            "module": "mcp",
+            "summary": "断开 MCP 连接（省略服务器名则全部断开）",
+            "usage": "mcp disconnect",
+            "http": "POST /api/mcp/disconnect"
+          },
+          "children": []
+        },
+        {
+          "name": "flow",
+          "path": [
+            "mcp",
+            "flow"
+          ],
+          "action": {
+            "id": "mcp.flow",
+            "module": "mcp",
+            "summary": "MCP 请求流：每次探查 / 调用的方法、参数、耗时、结果摘要（harness 视角）",
+            "usage": "mcp flow",
+            "http": "GET /api/mcp/flow"
+          },
+          "children": []
+        },
+        {
+          "name": "inspect",
+          "path": [
+            "mcp",
+            "inspect"
+          ],
+          "action": {
+            "id": "mcp.inspect",
+            "module": "mcp",
+            "summary": "探查 MCP 服务器契约：serverInfo / capabilities / tools / prompts / resources（MCP 版 Swagger）",
+            "usage": "mcp inspect",
+            "http": "POST /api/mcp/inspect"
+          },
+          "children": []
+        },
+        {
+          "name": "prompt",
+          "path": [
+            "mcp",
+            "prompt"
+          ],
+          "action": {
+            "id": "mcp.prompt",
+            "module": "mcp",
+            "summary": "渲染一个 MCP 提示词（--args '{\"k\":\"v\"}'），返回 messages",
+            "usage": "mcp prompt",
+            "http": "POST /api/mcp/prompt"
+          },
+          "children": []
+        },
+        {
+          "name": "read",
+          "path": [
+            "mcp",
+            "read"
+          ],
+          "action": {
+            "id": "mcp.read",
+            "module": "mcp",
+            "summary": "读取一个 MCP 资源（uri），返回 contents",
+            "usage": "mcp read",
+            "http": "POST /api/mcp/read"
+          },
+          "children": []
+        },
+        {
+          "name": "servers",
+          "path": [
+            "mcp",
+            "servers"
+          ],
+          "action": {
+            "id": "mcp.servers",
+            "module": "mcp",
+            "summary": "已配置的 MCP 服务器 + 连接状态 + 传输目标",
+            "usage": "mcp servers",
+            "http": "GET /api/mcp/servers"
+          },
+          "children": []
+        }
+      ]
+    }
+  ]
+}

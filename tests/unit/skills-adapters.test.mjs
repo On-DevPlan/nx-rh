@@ -186,8 +186,8 @@ test('默认平台保留且适配器 id 无重复', () => {
 });
 
 test('新装 store 默认只启用 claude-code', async () => {
-  const { loadStore } = await import('../../src/core/store.js');
-  const s = await loadStore(join(tmp, 'no-such-store.json'));
+  const { store } = await import('../../src/core/store.js');
+  const s = await store.load(join(tmp, 'no-such-store.json'));
   assert.deepEqual(s.settings.platforms, ['claude-code'], '默认平台范围只应含 claude-code');
   assert.equal(s.settings.defaultPlatform, 'claude-code');
 });

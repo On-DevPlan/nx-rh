@@ -1,8 +1,15 @@
 # nx-rh · npx-repo-hub
 
-本机 Agent Skill 与工作树的管理中枢。一个 `npx` 命令起一个 Web 面板，
+本机 Agent Skill 与 **MCP 服务器**的管理中枢。一个 `npx` 命令起一个 Web 面板，
 同时提供同构 CLI——**面板上的每个按钮，底层都是同一条 CLI 命令**，
 输出 `--json` 即可被任何 agent 直接消费。
+
+> **0.20 架构迁移（本版）**：底层从手写 JS 运行时切到 **TypeScript + zod**（nx-nx
+> `server-cli-web` 模板形态）——action 一律 `@action` 装饰器 + zod 契约，CLI / HTTP /
+> 前端 typed client / OpenAPI 文档全部由同一份声明派生，`pnpm gen` 生成 action 清单与
+> API 客户端。同时**删除了工作树模块（`wt`）与 Skill 同步向导模块**，新增 **MCP 调试模块**
+> （见下文「MCP 调试台」）。旧 README 里标着 `wt ...` / 「Skill 同步」的命令与页面已不存在；
+> 当前准确命令表以 `nx-rh help --all` 为准。
 
 本项目同时用作 **server-web-cli 类项目的标准模板**：三端同源不是靠人维护两份清单，
 而是由一份 action 声明派生，并由 lint 与测试强制。见 [架构](#架构action-三端同源)。
@@ -27,14 +34,42 @@ submodule / worktree / 未跟踪目录的实现。「看着像知道，实际不
 迁到 [nx-kv](https://github.com/On-DevPlan/nx-kv)**（`nx-kv repo ...` / `nx-kv board ...`）——
 仓库登记的价值是给本地任务当上下文，它跟着任务走，不再由本工具维护。
 
-> **唯一例外：工作树模块 `wt`**。它独占 git-worktree 操作——开/删工作树、
-> rebase / fanout、把 `.gitignore` 里不进工作树的文件/目录登记为**扩展文件**。
-> **nx-rh 只做「登记 + 提醒」，不复制、不链接任何文件**——工作树里用 `wt context`
-> 看主项目变更与扩展文件的主项目全路径（如 `.tool` 本地工具目录），只读参考；
-> 需要内容时 agent 自己复制（`Copy-Item` / `cp`）。
-> 即便如此，它仍不做通用 status/diff/pull/push 与远端协作。
-> 设计上工作树清单的真相始终在 git（`git worktree list` 现查），store 只存 git 不知道的
-> 扩展文件全路径与模块配置。配套 skill **`rh-worktree`** 把这套标准流程交给 agent 自动执行。
+> **工作树模块已于 0.20 移除**。它的 git-worktree 操作（开/删、rebase / fanout、
+> 扩展文件登记）连同配套 skill `rh-worktree` 一起删掉了：这块能力更适合直接交给
+> git 与 IDE，留在面板里只会继续维护一个半吊子客户端。需要多工作树时用
+> `git worktree add`，或用 Orca 的工作树能力。
+
+## MCP 调试台
+
+「HTTP 服务有 Swagger，MCP 服务器也该有一份开发期的契约页」——这是 MCP 模块的出发点。
+
+它用官方 MCP SDK 作为**客户端**连上你配置的服务器（stdio / Streamable HTTP / SSE），
+把服务器实际提供的能力列出来，并允许你像 harness 一样当场触发：
+
+```bash
+# 1) 导入配置（与 Claude Desktop / Cursor 同款 mcpServers 形状）
+nx-rh mcp config set --file mcp.json
+#    mcp.json = { "mcpServers": { "fs": { "command": "npx", "args": ["-y", "@modelcontextprotocol/server-filesystem", "D:/x"] } } }
+
+# 2) 看服务器清单与连接状态
+nx-rh mcp servers
+
+# 3) 探查契约：serverInfo / capabilities / tools / prompts / resources
+nx-rh mcp inspect fs
+
+# 4) 触发：调用工具 / 渲染提示词 / 读资源
+nx-rh mcp call fs read_file --args '{"path":"D:/x/a.txt"}'
+nx-rh mcp prompt fs some-prompt --args '{"who":"agent"}'
+nx-rh mcp read fs file:///D:/x/a.txt
+
+# 5) 请求流：每次往返的方法、参数、耗时、结果摘要（面板右侧同一份数据）
+nx-rh mcp flow
+```
+
+面板的「MCP 调试」页是三栏工作台：左栏服务器与配置编辑，中栏契约
+（工具 / 提示词 / 资源三视图，工具入参会按 inputSchema 生成草稿），右栏触发结果与请求流。
+这条链路走的是真实 MCP 协议往返，不是静态解析——单测
+`tests/unit/mcp.test.mjs` 用 `tests/fixtures/mcp-fixture.mjs` 起了一个 stdio 服务器全程验证。
 
 ## 快速开始
 

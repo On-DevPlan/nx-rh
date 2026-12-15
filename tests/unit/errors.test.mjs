@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  AppError,
+  NxError,
   CODES,
   httpStatusOf,
   exitCodeOf,
@@ -13,7 +13,7 @@ import {
   conflict,
   blocked,
   external,
-} from '../../src/core/errors.js';
+} from '../../src/core/errors/index.js';
 import { assertSafeName, assertSafeRelPath } from '../../src/core/paths.js';
 
 test('code -> HTTP 状态映射', () => {
@@ -38,7 +38,7 @@ test('快捷构造器带上对应 code', () => {
   assert.equal(external('x').code, CODES.EXTERNAL);
 });
 
-test('AppError 保留 message 原文（agent 靠子串分类失败）', () => {
+test('NxError 保留 message 原文（agent 靠子串分类失败）', () => {
   // assets/nx-rh/references/agent-workflow.md 教 agent 用「用法:」「未设置」
   // 「不存在」三个子串判断失败类型，message 不得被包装或截断。
   const e = notFound('repo 不存在: abc');
@@ -47,10 +47,10 @@ test('AppError 保留 message 原文（agent 靠子串分类失败）', () => {
 });
 
 test('未知 code 构造时兜底为 INTERNAL', () => {
-  assert.equal(new AppError('NOPE', 'm').code, CODES.INTERNAL);
+  assert.equal(new NxError('NOPE', 'm').code, CODES.INTERNAL);
 });
 
-test('toErrorPayload：AppError 原样透出，含 details', () => {
+test('toErrorPayload：NxError 原样透出，含 details', () => {
   const p = toErrorPayload(conflict('冲突', { files: ['a.md'] }));
   assert.deepEqual(p, { code: CODES.CONFLICT, message: '冲突', details: { files: ['a.md'] } });
 });

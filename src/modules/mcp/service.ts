@@ -1,0 +1,390 @@
+// MCP 调试模块的 service：把「MCP 服务器」当成可探查的契约面——
+//
+//   · 配置：沿用各家客户端通用的 mcpServers 形状（stdio: command/args/env；
+//     远程: type=streamable-http / sse + url + headers），存在本机 store 里；
+//   · 连接：按服务器懒连接并缓存，配置变了自动重连；进程退出统一断开；
+//   · 探查：tools / prompts / resources / resourceTemplates + serverInfo/capabilities，
+//     这就是 MCP 版的「Swagger 文档」；
+//   · 触发：callTool / getPrompt / readResource，让面板能像 harness 一样真的跑一次；
+//   · 流：每一次请求往返都记一条 flow（方法、参数、耗时、结果摘要），面板据此看「工作台流信息」。
+//
+// 设计边界：本模块不实现 MCP 协议，只做客户端调试台；协议细节全交给官方 SDK。
+import { createHash } from 'node:crypto';
+import { Client } from '@modelcontextprotocol/sdk/client/index.js';
+import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
+import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
+import { SSEClientTransport } from '@modelcontextprotocol/sdk/client/sse.js';
+import { store } from '../../core/store.js';
+import { badInput, notFound } from '../../core/errors/index.js';
+import { registerCleanup } from '../../core/lifecycle.js';
+
+export type McpTransportKind = 'stdio' | 'streamable-http' | 'sse';
+
+export interface McpServerDef {
+  command?: string;
+  args?: string[];
+  env?: Record<string, string>;
+  cwd?: string;
+  type?: string;
+  url?: string;
+  headers?: Record<string, string>;
+}
+
+export type McpServers = Record<string, McpServerDef>;
+
+export interface McpFlowEntry {
+  id: number;
+  at: string;
+  server: string;
+  transport: McpTransportKind;
+  method: string;
+  params: unknown;
+  ok: boolean;
+  durationMs: number;
+  error?: string;
+  resultSummary?: unknown;
+}
+
+interface Live {
+  client: Client;
+  transport: StdioClientTransport | StreamableHTTPClientTransport | SSEClientTransport;
+  kind: McpTransportKind;
+  hash: string;
+}
+
+const FLOW_LIMIT = 200;
+const INSPECT_TIMEOUT_MS = 30_000;
+const CALL_TIMEOUT_MS = 120_000;
+
+const live = new Map<string, Live>();
+const flows: McpFlowEntry[] = [];
+let flowSeq = 0;
+
+// ─── 配置 ──────────────────────────────────────────────────────────────
+
+export async function getMcpConfig(): Promise<{ mcpServers: McpServers }> {
+  const s = await store.load();
+  const cfg = (s.mcpConfig as { mcpServers?: McpServers } | undefined) || {};
+  return { mcpServers: cfg.mcpServers || {} };
+}
+
+export async function saveMcpConfig(next: { mcpServers: McpServers }): Promise<{ mcpServers: McpServers }> {
+  const clean = validateServers(next?.mcpServers);
+  await store.mutate((s) => {
+    s.mcpConfig = { mcpServers: clean };
+  }, undefined, 'mcp');
+  // 配置变了：旧连接全部作废（下次自动按新配置重连）
+  await disconnectAll();
+  return { mcpServers: clean };
+}
+
+export async function upsertServer(name: string, def: McpServerDef): Promise<{ mcpServers: McpServers }> {
+  const cfg = await getMcpConfig();
+  cfg.mcpServers[name] = def;
+  return saveMcpConfig(cfg);
+}
+
+export async function removeServer(name: string): Promise<{ mcpServers: McpServers }> {
+  const cfg = await getMcpConfig();
+  if (!cfg.mcpServers[name]) throw notFound(`MCP 服务器不存在: ${name}`);
+  delete cfg.mcpServers[name];
+  return saveMcpConfig(cfg);
+}
+
+function validateServers(input: unknown): McpServers {
+  if (!input || typeof input !== 'object' || Array.isArray(input)) {
+    throw badInput('mcpServers 必须是对象：{ "<名字>": { command/args } 或 { type/url } }');
+  }
+  const out: McpServers = {};
+  for (const [name, raw] of Object.entries(input as Record<string, unknown>)) {
+    if (!name.trim()) throw badInput('MCP 服务器名不能为空');
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      throw badInput(`MCP 服务器 ${name} 的配置必须是对象`);
+    }
+    const def = raw as McpServerDef;
+    const kind = transportOf(def);
+    if (kind === 'stdio' && !def.command) {
+      throw badInput(`MCP 服务器 ${name}：stdio 传输缺少 command`);
+    }
+    if (kind !== 'stdio' && !def.url) {
+      throw badInput(`MCP 服务器 ${name}：${kind} 传输缺少 url`);
+    }
+    out[name] = def;
+  }
+  return out;
+}
+
+// ─── 连接 ──────────────────────────────────────────────────────────────
+
+function transportOf(def: McpServerDef): McpTransportKind {
+  const t = String(def.type || '').toLowerCase();
+  if (t === 'streamable-http' || t === 'http' || t === 'streamablehttp') return 'streamable-http';
+  if (t === 'sse') return 'sse';
+  if (t === 'stdio') return 'stdio';
+  return def.url ? 'streamable-http' : 'stdio';
+}
+
+function configHash(def: McpServerDef): string {
+  return createHash('sha1').update(JSON.stringify(def)).digest('hex');
+}
+
+async function requireServer(name: string): Promise<McpServerDef> {
+  const cfg = await getMcpConfig();
+  const def = cfg.mcpServers[name];
+  if (!def) {
+    const names = Object.keys(cfg.mcpServers);
+    throw notFound(
+      `MCP 服务器不存在: ${name}${names.length ? `（已配置: ${names.join(', ')}）` : '（还没有配置任何服务器）'}`,
+    );
+  }
+  return def;
+}
+
+/** 连接（或复用缓存连接）。配置变化时先断开旧连接。 */
+export async function connect(name: string): Promise<Live> {
+  const def = await requireServer(name);
+  const hash = configHash(def);
+  const cached = live.get(name);
+  if (cached && cached.hash === hash) return cached;
+  if (cached) await disconnect(name);
+
+  const kind = transportOf(def);
+  let transport: Live['transport'];
+  if (kind === 'stdio') {
+    transport = new StdioClientTransport({
+      command: def.command!,
+      args: def.args ?? [],
+      env: def.env ? { ...(process.env as Record<string, string>), ...def.env } : undefined,
+      cwd: def.cwd,
+      stderr: 'pipe',
+    });
+  } else {
+    const url = new URL(def.url!);
+    const opts = def.headers ? { requestInit: { headers: def.headers } } : undefined;
+    transport =
+      kind === 'sse' ? new SSEClientTransport(url, opts) : new StreamableHTTPClientTransport(url, opts);
+  }
+
+  const client = new Client({ name: 'nx-rh-mcp-debug', version: '0.19.0' }, { capabilities: {} });
+  await client.connect(transport);
+  const entry: Live = { client, transport, kind, hash };
+  live.set(name, entry);
+  return entry;
+}
+
+export async function disconnect(name: string): Promise<{ name: string; disconnected: boolean }> {
+  const entry = live.get(name);
+  if (!entry) return { name, disconnected: false };
+  live.delete(name);
+  try {
+    await entry.client.close();
+  } catch {
+    /* 已断开 / 子进程已退出 */
+  }
+  try {
+    await entry.transport.close();
+  } catch {
+    /* 同上 */
+  }
+  return { name, disconnected: true };
+}
+
+export async function disconnectAll(): Promise<void> {
+  for (const name of [...live.keys()]) await disconnect(name);
+}
+
+// CLI 一条命令结束后主动断开（否则 stdio 子进程会挂住事件循环，进程退不出去）。
+registerCleanup(() => disconnectAll());
+
+// 进程退出时别留下孤儿子进程（stdio 传输会 spawn）。
+process.once('exit', () => {
+  for (const entry of live.values()) {
+    try {
+      void entry.transport.close();
+    } catch {
+      /* 尽力而为 */
+    }
+  }
+});
+
+// ─── 查询（MCP 版 Swagger） ────────────────────────────────────────────
+
+export interface McpServerSummary {
+  name: string;
+  transport: McpTransportKind;
+  connected: boolean;
+  target: string;
+  config: McpServerDef;
+}
+
+export async function listServers(): Promise<McpServerSummary[]> {
+  const cfg = await getMcpConfig();
+  return Object.entries(cfg.mcpServers).map(([name, def]) => {
+    const transport = transportOf(def);
+    return {
+      name,
+      transport,
+      connected: live.has(name),
+      target: transport === 'stdio' ? [def.command, ...(def.args ?? [])].join(' ') : def.url || '',
+      config: def,
+    };
+  });
+}
+
+/** 统一包裹一次 MCP 往返：记 flow（成功/失败/耗时），失败抛给上层。 */
+async function trace<T>(
+  server: string,
+  kind: McpTransportKind,
+  method: string,
+  params: unknown,
+  fn: (c: Client) => Promise<T>,
+  timeoutMs = INSPECT_TIMEOUT_MS,
+): Promise<T> {
+  const started = Date.now();
+  const entry: McpFlowEntry = {
+    id: ++flowSeq,
+    at: new Date().toISOString(),
+    server,
+    transport: kind,
+    method,
+    params,
+    ok: false,
+    durationMs: 0,
+  };
+  try {
+    const { client } = await connect(server);
+    const result = await withTimeout(fn(client), timeoutMs, `${method} 超时（>${timeoutMs / 1000}s）`);
+    entry.ok = true;
+    entry.durationMs = Date.now() - started;
+    entry.resultSummary = summarize(result);
+    return result;
+  } catch (err) {
+    entry.durationMs = Date.now() - started;
+    entry.error = String((err as Error)?.message || err);
+    throw err;
+  } finally {
+    flows.push(entry);
+    if (flows.length > FLOW_LIMIT) flows.splice(0, flows.length - FLOW_LIMIT);
+    const { publish } = await import('../../core/events.js');
+    publish('mcp');
+  }
+}
+
+function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms);
+    p.then(
+      (v) => {
+        clearTimeout(timer);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(timer);
+        reject(e);
+      },
+    );
+  });
+}
+
+function summarize(result: unknown): unknown {
+  const r = result as Record<string, unknown> | null;
+  if (!r || typeof r !== 'object') return result;
+  const out: Record<string, unknown> = {};
+  for (const key of ['tools', 'prompts', 'resources', 'resourceTemplates', 'content', 'messages']) {
+    if (Array.isArray(r[key])) out[key] = `${(r[key] as unknown[]).length} 项`;
+  }
+  if (r.isError !== undefined) out.isError = r.isError;
+  if (r.serverInfo) out.serverInfo = r.serverInfo;
+  if (r.nextCursor) out.nextCursor = r.nextCursor;
+  return Object.keys(out).length ? out : result;
+}
+
+export interface InspectResult {
+  server: string;
+  transport: McpTransportKind;
+  serverInfo: unknown;
+  capabilities: unknown;
+  instructions?: string;
+  tools: unknown[];
+  prompts: unknown[];
+  resources: unknown[];
+  resourceTemplates: unknown[];
+  elapsedMs: number;
+}
+
+/** 探查一台服务器：能力声明 + 全部 tools/prompts/resources（这就是「服务端契约页」）。 */
+export async function inspect(server: string): Promise<InspectResult> {
+  const def = await requireServer(server);
+  const kind = transportOf(def);
+  const started = Date.now();
+  const { client } = await connect(server);
+
+  const capabilities = client.getServerCapabilities() ?? {};
+  const serverInfo = client.getServerVersion() ?? null;
+  const instructions = client.getInstructions?.();
+
+  const tools = capabilities && (capabilities as { tools?: unknown }).tools ? await trace(server, kind, 'tools/list', {}, (c) => c.listTools()) : { tools: [] as unknown[] };
+  const prompts = capabilities && (capabilities as { prompts?: unknown }).prompts ? await trace(server, kind, 'prompts/list', {}, (c) => c.listPrompts()) : { prompts: [] as unknown[] };
+  const resources = capabilities && (capabilities as { resources?: unknown }).resources ? await trace(server, kind, 'resources/list', {}, (c) => c.listResources()).catch(() => ({ resources: [] as unknown[] })) : { resources: [] as unknown[] };
+  const templates = capabilities && (capabilities as { resources?: unknown }).resources ? await trace(server, kind, 'resources/templates/list', {}, (c) => c.listResourceTemplates()).catch(() => ({ resourceTemplates: [] as unknown[] })) : { resourceTemplates: [] as unknown[] };
+
+  return {
+    server,
+    transport: kind,
+    serverInfo,
+    capabilities,
+    instructions,
+    tools: (tools as { tools?: unknown[] }).tools ?? [],
+    prompts: (prompts as { prompts?: unknown[] }).prompts ?? [],
+    resources: (resources as { resources?: unknown[] }).resources ?? [],
+    resourceTemplates: (templates as { resourceTemplates?: unknown[] }).resourceTemplates ?? [],
+    elapsedMs: Date.now() - started,
+  };
+}
+
+export async function inspectAll(): Promise<{ results: InspectResult[]; errors: Array<{ server: string; error: string }> }> {
+  const cfg = await getMcpConfig();
+  const results: InspectResult[] = [];
+  const errors: Array<{ server: string; error: string }> = [];
+  for (const name of Object.keys(cfg.mcpServers)) {
+    try {
+      results.push(await inspect(name));
+    } catch (err) {
+      errors.push({ server: name, error: String((err as Error)?.message || err) });
+    }
+  }
+  return { results, errors };
+}
+
+// ─── 触发（像 harness 一样真的跑一次） ─────────────────────────────────
+
+export async function callTool(server: string, tool: string, args: Record<string, unknown> = {}): Promise<unknown> {
+  const def = await requireServer(server);
+  return trace(server, transportOf(def), 'tools/call', { name: tool, arguments: args }, (c) =>
+    c.callTool({ name: tool, arguments: args }, undefined, { timeout: CALL_TIMEOUT_MS }),
+  CALL_TIMEOUT_MS);
+}
+
+export async function getPrompt(server: string, prompt: string, args: Record<string, string> = {}): Promise<unknown> {
+  const def = await requireServer(server);
+  return trace(server, transportOf(def), 'prompts/get', { name: prompt, arguments: args }, (c) =>
+    c.getPrompt({ name: prompt, arguments: args }),
+  );
+}
+
+export async function readResource(server: string, uri: string): Promise<unknown> {
+  const def = await requireServer(server);
+  return trace(server, transportOf(def), 'resources/read', { uri }, (c) => c.readResource({ uri }));
+}
+
+// ─── 流（工作台的「请求/响应」流水） ───────────────────────────────────
+
+export function listFlows(limit = 100): McpFlowEntry[] {
+  return flows.slice(-limit).reverse();
+}
+
+export function clearFlows(): { cleared: number } {
+  const n = flows.length;
+  flows.length = 0;
+  return { cleared: n };
+}

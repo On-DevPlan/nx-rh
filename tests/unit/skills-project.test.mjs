@@ -19,7 +19,7 @@ function check(name, cond, extra = '') {
 }
 
 const svc = await import('../../src/modules/skills/service.js');
-const { CODES } = await import('../../src/core/errors.js');
+const { CODES } = await import('../../src/core/errors/index.js');
 
 const hub = join(tmp, 'hub');
 mkdirSync(hub, { recursive: true });

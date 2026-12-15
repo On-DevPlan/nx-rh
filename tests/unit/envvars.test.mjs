@@ -5,7 +5,7 @@
 // 而不是凭空设想的边界。
 //
 // 全部在纯函数上跑，不碰注册表，因此 CI（ubuntu-latest）上也能完整执行——
-// 平台差异只存在于 core/envvars.js 一层，那里由冒烟测试覆盖「非 win32 必须报可分类的错」。
+// 平台差异只存在于 core/envvars.ts 一层，那里由冒烟测试覆盖「非 win32 必须报可分类的错」。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { pathToFileURL } from 'node:url';
@@ -17,8 +17,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const load = (p) => import(pathToFileURL(join(ROOT, p)).href);
 
 const svc = await load('src/modules/env/service.js');
-const drv = await load('src/core/envvars.js');
-const { CODES } = await load('src/core/errors.js');
+const drv = await load('src/core/envvars.ts');
+const { CODES } = await load('src/core/errors/index.js');
 
 // ─── PATH 条目 ────────────────────────────────────────────────────────
 
@@ -315,7 +315,7 @@ test('readSnapshot: 不存在的 id 报 NOT_FOUND，且文案含「不存在」�
 test('驱动脚本只含常量，变量数据一律不参与拼接', () => {
   // 变量值来自 agent，可以直接是 `'; Remove-Item -Recurse ...`。
   // 这条断言把「数据不进入脚本文本」从口头约定变成可执行检查。
-  const src = readFileSync(join(ROOT, 'src', 'core', 'envvars.js'), 'utf8');
+  const src = readFileSync(join(ROOT, 'src', 'core', 'envvars.ts'), 'utf8');
 
   // 写路径必须把值落成临时文件、路径经 $env: 传入
   assert.match(src, /NX_RH_VALUE_FILE/);
@@ -335,7 +335,7 @@ test('JSON 信封一律由 ConvertTo-Json 生成，不得手工拼接', () => {
   // 手拼 JSON 只要信封里出现反斜杠 / 引号 / 换行 / 控制字符就会炸，而用户名、
   // 变量名、变量值、异常 message 四者都可能含这些字符。所以信封只能交给
   // ConvertTo-Json —— 检查方式是断言源码里不存在手拼的信封字面量。
-  const src = readFileSync(join(ROOT, 'src', 'core', 'envvars.js'), 'utf8');
+  const src = readFileSync(join(ROOT, 'src', 'core', 'envvars.ts'), 'utf8');
   assert.match(src, /const jsonEnvelope/, '应当有统一的信封生成器');
 
   const handBuilt = [...src.matchAll(/'\{[^\n']*"ok"[^\n']*'/g)].map((m) => m[0]);

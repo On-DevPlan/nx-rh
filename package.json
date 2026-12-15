@@ -3,23 +3,58 @@
   "version": "0.19.0",
   "description": "npx-repo-hub — 本机仓库与 Agent Skill 的统一管理中枢：Web 面板与同构 CLI 共享同一 service 层",
   "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "bin": {
-    "nx-rh": "bin/cli.mjs"
+    "nx-rh": "./bin/cli.mjs"
   },
-  "main": "src/index.js",
   "exports": {
-    ".": "./src/index.js"
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
   },
+  "files": [
+    "dist",
+    "bin",
+    "assets"
+  ],
   "scripts": {
-    "build": "vite build",
-    "dev": "node scripts/dev.mjs",
-    "dev:web": "vite",
-    "dev:serve": "node bin/cli.mjs serve --no-open",
-    "start": "pnpm run build && node bin/cli.mjs serve",
+    "start": "pnpm build && node bin/cli.mjs serve",
+    "dev": "node --import tsx scripts/dev.mjs",
+    "dev:serve": "node --import tsx src/runtime/cli.ts serve --no-open",
+    "gen:actions": "node --import tsx scripts/gen-actions.mjs",
+    "gen:api": "node --import tsx scripts/gen-api-client.mjs",
+    "gen": "pnpm run gen:actions && pnpm run gen:api",
+    "build": "pnpm run gen && tsc -b tsconfig.node.json && vite build",
+    "typecheck": "pnpm run gen && tsc -b tsconfig.node.json tsconfig.web.json",
     "lint": "eslint .",
-    "test": "pnpm run lint && pnpm run build && pnpm run test:smoke && pnpm run test:unit",
-    "test:smoke": "node tests/smoke.mjs",
-    "test:unit": "node --test tests/unit/*.test.mjs"
+    "test:smoke": "node --import tsx tests/smoke.mjs",
+    "test:unit": "node --import tsx --test tests/unit/*.test.mjs",
+    "check:lines": "node scripts/check-lines.mjs",
+    "test": "pnpm run check:lines && pnpm run lint && pnpm run typecheck && pnpm run build && pnpm run test:smoke && pnpm run test:unit"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^6.30.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "eslint": "^10.0.0",
+    "tsx": "^4.19.0",
+    "typescript": "~5.9.0",
+    "typescript-eslint": "^8.71.0",
+    "vite": "^6.0.0"
+  },
+  "engines": {
+    "node": ">=18.2"
   },
   "packageManager": "pnpm@10.33.0",
   "repository": {
@@ -30,36 +65,14 @@
   "bugs": {
     "url": "https://github.com/On-DevPlan/nx-rh/issues"
   },
-  "engines": {
-    "node": ">=18.17"
-  },
-  "files": [
-    "bin/",
-    "src/",
-    "assets/",
-    "README.md",
-    "CHANGELOG.md"
-  ],
-  "prepublishOnly": "pnpm run build && pnpm test",
   "keywords": [
     "cli",
     "web-panel",
     "repo-manager",
     "agent-tools",
     "skills",
-    "symlink",
+    "mcp",
     "npx"
   ],
-  "license": "MIT",
-  "devDependencies": {
-    "@vitejs/plugin-react": "^6.1.1",
-    "eslint": "^10.10.0",
-    "vite": "^8.3.0"
-  },
-  "dependencies": {
-    "@clack/prompts": "1.9.0",
-    "picocolors": "1.1.1",
-    "react": "^19.3.0",
-    "react-dom": "^19.3.0"
-  }
+  "license": "MIT"
 }

@@ -74,7 +74,7 @@ try {
   // ---- 1. 基础命令 ----
   const pkgVersion = JSON.parse(readFileSync(join(ROOT, '..', 'package.json'), 'utf8')).version;
   check('cli version', cli(['version']).stdout.trim() === pkgVersion);
-  check('cli help', cli(['help']).stdout.includes('wt add'));
+  check('cli help', cli(['help', 'mcp']).stdout.includes('mcp inspect'));
   check('cli unknown -> exit 1', cli(['nope']).status === 1);
 
   // ---- 2. 订阅源（Skill Hub） ----
@@ -301,7 +301,7 @@ try {
     'skill list 是内置可装清单（B04 形状：skills 名字数组 + defaultGroup + groups）',
     Array.isArray(bundleList.skills) && bundleList.skills.includes('nx-rh')
       && bundleList.skills.includes('rh-gitsync') && bundleList.defaultGroup === 'nx-rh'
-      && Array.isArray(bundleList.groups) && bundleList.groups.includes('rh-worktree'),
+      && Array.isArray(bundleList.groups) && bundleList.groups.includes('rh-gitsync'),
     JSON.stringify(bundleList).slice(0, 220)
   );
   check('skill install --list 仍是别名（形状随主命令）',
@@ -311,7 +311,7 @@ try {
     'skill groups 给出 group → skills 映射',
     Array.isArray(bundleGroups.groups)
       && (bundleGroups.groupSkills['nx-rh'] || []).includes('nx-rh')
-      && (bundleGroups.groupSkills['rh-worktree'] || []).includes('rh-worktree')
+      && (bundleGroups.groupSkills['rh-gitsync'] || []).includes('rh-gitsync')
       && (bundleGroups.groupSkills['rh-gitsync'] || []).includes('rh-gitsync'),
     JSON.stringify(bundleGroups).slice(0, 220)
   );
@@ -347,10 +347,10 @@ try {
   check('非法包名被拒', cli(['skill', 'install', '../evil', '--to', skillsHome]).status === 1);
   check('旧名 repo-hub 仍可作别名', cli(['skill', 'install', 'repo-hub', '--to', skillsHome]).status === 0);
 
-  const groupInst = cliJson(['skill', 'install', '--group=rh-worktree', '--to', skillsHome]);
+  const groupInst = cliJson(['skill', 'install', '--group=rh-gitsync', '--to', skillsHome]);
   check(
     'skill install --group 装该组全部 skill（聚合形状用显式 group 字段判别）',
-    groupInst.group === 'rh-worktree' && groupInst.skills.length === 1 && groupInst.skills[0].name === 'rh-worktree',
+    groupInst.group === 'rh-gitsync' && groupInst.skills.length === 1 && groupInst.skills[0].name === 'rh-gitsync',
     JSON.stringify(groupInst).slice(0, 220)
   );
   // rh-collect（仓库收集）已随仓库模块一起删除——模块迁去 nx-kv 时这个 skill 失去了依附
@@ -518,7 +518,7 @@ try {
   check('recents remove', !(cliJson(['recents', 'remove', project]) || []).some((r) => r.path === project));
 
   // ---- 18. Web API ----
-  const { startServer } = await import(pathToFileURL(join(ROOT, '..', 'src', 'runtime', 'server.js')).href);
+  const { startServer } = await import(pathToFileURL(join(ROOT, '..', 'src', 'runtime', 'server.ts')).href);
   const server = await startServer({ port: 0 });
   const base = 'http://127.0.0.1:' + server.address().port;
 
@@ -611,7 +611,7 @@ try {
   // 一个面板管所有项目：同端口再 serve 一次，应认领已有面板而不是起第二个进程。
   // 必须 cliAsync——服务器在本进程里，spawnSync 会冻住事件循环让 probe 永远超时。
   const claim = await cliAsync(['serve', '--port', String(server.address().port), '--no-open', project2]);
-  check('同端口 serve 认领已有面板', claim.status === 0 && claim.stdout.includes('已在运行的面板'), claim.stdout.slice(0, 140));
+  check('同端口 serve 认领已有面板', claim.status === 0 && claim.stdout.includes('已在运行'), claim.stdout.slice(0, 140));
 
   await new Promise((r) => server.close(r));
 

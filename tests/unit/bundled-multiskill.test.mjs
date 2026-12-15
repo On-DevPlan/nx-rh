@@ -29,7 +29,7 @@ mkSkill('extra');
 process.env.NX_RH_ASSETS = assets;
 
 const svc = await import('../../src/modules/bundled/service.js');
-const { CODES } = await import('../../src/core/errors.js');
+const { CODES } = await import('../../src/core/errors/index.js');
 
 const to = join(tmp, 'skills');
 const groupsFile = join(assets, 'groups.json');
