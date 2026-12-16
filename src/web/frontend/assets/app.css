@@ -51,6 +51,156 @@
   font-size: 13px;
 }
 
+/* 探查失败/残缺就地贴在契约栏顶部，比页面级横幅省一大条纵向空间 */
+.mcp-alert {
+  margin-bottom: 10px;
+  padding: 6px 10px;
+  border-left: 3px solid var(--border, #dfe3e8);
+  border-radius: 0 6px 6px 0;
+  background: var(--surface-2, #f5f7fa);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.mcp-alert.error {
+  border-left-color: #d05b5b;
+  color: #a63a3a;
+  overflow-wrap: anywhere;
+}
+
+.mcp-alert.warn {
+  border-left-color: #d9a441;
+}
+
+/* 请求流标题与「刷新」同排，不再占用页面头部 */
+.mcp-flow-head {
+  justify-content: space-between;
+  margin-top: 18px;
+  margin-bottom: 8px;
+}
+
+.mcp-flow-head h2 {
+  margin: 0;
+}
+
+/* 请求流：六列定宽，错误文本换行，不然长 MCP 错误会把整页撑出横向滚动条 */
+.mcp-flows {
+  table-layout: fixed;
+}
+
+.mcp-flows td {
+  overflow-wrap: anywhere;
+}
+
+.mcp-flows th:nth-child(1),
+.mcp-flows td:nth-child(1) {
+  width: 58px;
+}
+
+.mcp-flows th:nth-child(2),
+.mcp-flows td:nth-child(2) {
+  width: 24%;
+}
+
+.mcp-flows th:nth-child(3),
+.mcp-flows td:nth-child(3) {
+  width: 122px;
+}
+
+.mcp-flows th:nth-child(4),
+.mcp-flows td:nth-child(4) {
+  width: 24px;
+}
+
+.mcp-flows th:nth-child(5),
+.mcp-flows td:nth-child(5) {
+  width: 46px;
+}
+
+/* 选中项的字段表：字段/类型/必填/含义，嵌套展开到两层 */
+.mcp-fields-wrap {
+  max-height: 300px;
+  overflow: auto;
+  margin: 10px 0 4px;
+}
+
+.mcp-fields {
+  margin: 0;
+  table-layout: fixed;
+}
+
+.mcp-fields thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface, #fff);
+}
+
+/* 字段表挤在第三栏里：路径/类型/必填定宽，余下都给「含义」，否则含义列被压成一条 */
+.mcp-fields th:nth-child(1) {
+  width: 42%;
+}
+
+.mcp-fields th:nth-child(2) {
+  width: 16%;
+}
+
+.mcp-fields th:nth-child(3) {
+  width: 50px;
+}
+
+.mcp-fields th {
+  white-space: nowrap;
+}
+
+.mcp-fields td:first-child,
+.mcp-fields td:nth-child(2) {
+  overflow-wrap: anywhere;
+}
+
+.mcp-fields td:nth-child(2) {
+  font-size: 11px;
+}
+
+.mcp-fields td:nth-child(3) .chip {
+  margin-right: 0;
+}
+
+.mcp-field-meta {
+  margin-top: 2px;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.mcp-raw {
+  margin: 8px 0 10px;
+}
+
+.mcp-raw summary {
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.mcp-raw .code-block {
+  margin-top: 6px;
+  max-height: 220px;
+}
+
+.mcp-facts {
+  margin: 10px 0;
+}
+
+.mcp-target-name {
+  margin: 0 0 2px;
+  overflow-wrap: anywhere;
+}
+
+.mcp-target-desc {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
 .row {
   display: flex;
   align-items: center;

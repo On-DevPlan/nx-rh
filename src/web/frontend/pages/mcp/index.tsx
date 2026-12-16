@@ -175,38 +175,6 @@ export default function McpPage() {
 
   return (
     <div className="page mcp">
-      <div className="page-head">
-        <div>
-          <h1>MCP 调试</h1>
-          <p className="muted">
-            用真实 MCP 客户端连接服务器，列出它提供的 tools / prompts / resources，并直接触发——
-            相当于 MCP 版的 Swagger + 控制台。
-          </p>
-        </div>
-        <button className="btn ghost" onClick={() => loadFlows()}>
-          刷新流
-        </button>
-      </div>
-
-      {error ? <div className="card error">{error}</div> : null}
-      {warnings.length ? (
-        <div className="card warn">
-          <strong>部分能力没查成</strong>
-          <ul className="mcp-warn">
-            {warnings.map((w) => (
-              <li key={w.method}>
-                <span className="mono">{w.method}</span>{' '}
-                {w.unsupported ? (
-                  <span className="muted">服务器声明了该能力但未实现——这一类显示为空</span>
-                ) : (
-                  <span className="muted">{w.error}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
       <div className="mcp-grid">
         <section className="card">
           <h2>服务器（{servers.length}）</h2>
@@ -248,6 +216,26 @@ export default function McpPage() {
         </section>
 
         <section className="card">
+          {/* 探查的失败/残缺属于「这一栏的契约」，就地显示，不再占页面顶部一整条 */}
+          {error ? <div className="mcp-alert error">{error}</div> : null}
+          {warnings.length ? (
+            <div className="mcp-alert warn">
+              <strong>部分能力没查成</strong>
+              <ul className="mcp-warn">
+                {warnings.map((w) => (
+                  <li key={w.method}>
+                    <span className="mono">{w.method}</span>{' '}
+                    {w.unsupported ? (
+                      <span className="muted">服务器声明了该能力但未实现——这一类显示为空</span>
+                    ) : (
+                      <span className="muted">{w.error}</span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+
           {!inspect ? (
             <div className="muted" style={{ padding: 24 }}>
               选择左侧服务器并点「探查」，这里会列出它的能力契约。
@@ -283,7 +271,9 @@ export default function McpPage() {
                   <li key={it.name || it.uri} className={target === it ? 'active' : ''}>
                     <button className="link" onClick={() => pick(it)}>
                       <span className="mono">{it.name || it.uri}</span>
-                      <span className="muted ellipsis">{String(it.description || it.title || '')}</span>
+                      <span className="muted ellipsis" title={String(it.description || it.title || '')}>
+                        {String(it.description || it.title || '')}
+                      </span>
                     </button>
                   </li>
                 ))}
@@ -299,11 +289,16 @@ export default function McpPage() {
             <p className="muted">从中间选一个工具、提示词或资源。</p>
           ) : (
             <>
-              <p className="mono">{target.name || target.uri}</p>
-              <p className="muted">{target.description || ''}</p>
+              <p className="mono mcp-target-name">{target.name || target.uri}</p>
+              <p className="muted mcp-target-desc">{target.description || '（没有说明）'}</p>
+
+              {tab === 'tools' ? <SchemaFields schema={target.inputSchema} /> : null}
+              {tab === 'prompts' ? <PromptArgs args={target.arguments} /> : null}
+              {tab === 'resources' ? <ResourceFacts item={target} /> : null}
+
               {tab !== 'resources' ? (
                 <>
-                  <label className="muted">参数（JSON）</label>
+                  <label className="muted">参数（JSON，只需要填必填字段就能先跑一次）</label>
                   <textarea
                     className="input mono code"
                     rows={8}
@@ -322,8 +317,13 @@ export default function McpPage() {
             </>
           )}
 
-          <h2 style={{ marginTop: 18 }}>请求流（{flows.length}）</h2>
-          <table className="tbl dense">
+          <div className="row mcp-flow-head">
+            <h2>请求流（{flows.length}）</h2>
+            <button className="btn ghost small" onClick={() => loadFlows()}>
+              刷新
+            </button>
+          </div>
+          <table className="tbl dense mcp-flows">
             <tbody>
               {flows.map((f) => (
                 <tr key={f.id}>
@@ -352,13 +352,181 @@ export default function McpPage() {
   );
 }
 
+// ─── 契约字段表 ─────────────────────────────────────────────────────────
+//
+// 中栏列表只放得下一行描述，看不懂一个工具要什么参数。选中后在这里把
+// inputSchema 的每个字段摊开：路径、类型、必填、含义，嵌套对象再展开两层。
+// 原始 schema 收在折叠块里，要抠细节时不用回头翻服务器。
+
+interface FieldRow {
+  path: string;
+  type: string;
+  required: boolean;
+  description: string;
+  meta: string;
+}
+
+function SchemaFields({ schema }: { schema: any }) {
+  const rows = schemaRows(schema);
+  if (!rows.length) return <p className="muted">这个工具没有声明输入参数。</p>;
+  return (
+    <>
+      {/* 字段多到 25 行时不能让「调用工具」被顶到屏幕外：表格内部滚动，表头吸顶 */}
+      <div className="mcp-fields-wrap">
+      <table className="tbl dense mcp-fields">
+        <thead>
+          <tr>
+            <th>字段</th>
+            <th>类型</th>
+            <th>必填</th>
+            <th>含义</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.path}>
+              <td className="mono">
+                {r.path.split('.').map((seg, i) => (
+                  <span key={i}>
+                    {i ? '.' : ''}
+                    <wbr />
+                    {seg}
+                  </span>
+                ))}
+              </td>
+              <td className="mono muted">{r.type}</td>
+              <td>{r.required ? <span className="chip on">必填</span> : <span className="muted">可选</span>}</td>
+              <td>
+                {r.description || <span className="muted">（无说明）</span>}
+                {r.meta ? <div className="muted mcp-field-meta">{r.meta}</div> : null}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      </div>
+      <details className="mcp-raw">
+        <summary className="muted">inputSchema（原始 JSON）</summary>
+        <pre className="code-block">{JSON.stringify(schema, null, 2)}</pre>
+      </details>
+    </>
+  );
+}
+
+function PromptArgs({ args }: { args: any }) {
+  if (!Array.isArray(args) || !args.length) return <p className="muted">这个提示词没有参数。</p>;
+  return (
+    <table className="tbl dense mcp-fields">
+      <thead>
+        <tr>
+          <th>参数</th>
+          <th>必填</th>
+          <th>含义</th>
+        </tr>
+      </thead>
+      <tbody>
+        {args.map((a: any) => (
+          <tr key={a.name}>
+            <td className="mono">{a.name}</td>
+            <td>{a.required ? <span className="chip on">必填</span> : <span className="muted">可选</span>}</td>
+            <td>{a.description || <span className="muted">（无说明）</span>}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function ResourceFacts({ item }: { item: any }) {
+  const facts: Array<[string, string]> = [
+    ['uri', String(item.uri || '')],
+    ['mimeType', String(item.mimeType || '（未声明）')],
+    ['size', item.size !== undefined ? `${item.size} bytes` : '（未声明）'],
+  ];
+  return (
+    <dl className="kv mcp-facts">
+      {facts.map(([k, v]) => (
+        <div key={k} style={{ display: 'contents' }}>
+          <dt className="muted">{k}</dt>
+          <dd className="mono">{v}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+function schemaRows(schema: any, prefix = '', depth = 0): FieldRow[] {
+  const root = schema;
+  const node = deref(schema, root);
+  const props = node?.properties;
+  if (!props || typeof props !== 'object') return [];
+  const required = new Set<string>(Array.isArray(node.required) ? node.required : []);
+  const rows: FieldRow[] = [];
+  for (const [key, raw] of Object.entries<unknown>(props)) {
+    const sub = deref(raw, root);
+    const path = prefix ? `${prefix}.${key}` : key;
+    rows.push({
+      path,
+      type: typeLabel(sub),
+      required: required.has(key),
+      description: String(sub?.description || sub?.title || ''),
+      meta: fieldMeta(sub),
+    });
+    // 嵌套对象展开两层：再多就不是「扫一眼」而是一棵树了
+    if (depth < 2 && sub?.properties) rows.push(...schemaRows(sub, path, depth + 1));
+  }
+  return rows;
+}
+
+/** 解析本地 $ref（#/$defs/... 或 #/definitions/...），不解析外部引用。 */
+function deref(node: any, root: any): any {
+  let cur = node;
+  for (let i = 0; i < 5 && cur && typeof cur === 'object' && typeof cur.$ref === 'string'; i++) {
+    if (!cur.$ref.startsWith('#/')) return cur;
+    let target = root;
+    for (const seg of cur.$ref.slice(2).split('/')) target = target?.[seg];
+    cur = target;
+  }
+  return cur;
+}
+
+function typeLabel(schema: any): string {
+  if (!schema || typeof schema !== 'object') return 'any';
+  const variants = schema.anyOf || schema.oneOf;
+  if (Array.isArray(variants)) {
+    const labels = [...new Set(variants.map((v: any) => typeLabel(v)))];
+    return labels.join(' | ') || 'any';
+  }
+  if (Array.isArray(schema.enum)) return schema.type ? `${schema.type} · enum` : 'enum';
+  if (schema.const !== undefined) return schema.type ? `${schema.type} · const` : 'const';
+  if (Array.isArray(schema.type)) return schema.type.join(' | ');
+  if (schema.type === 'array') return `array<${typeLabel(schema.items || {})}>`;
+  if (schema.type) return String(schema.type);
+  if (schema.properties) return 'object';
+  return 'any';
+}
+
+function fieldMeta(schema: any): string {
+  if (!schema || typeof schema !== 'object') return '';
+  const bits: string[] = [];
+  if (Array.isArray(schema.enum)) bits.push('可选值: ' + schema.enum.map((v: unknown) => JSON.stringify(v)).join(' / '));
+  if (schema.const !== undefined) bits.push('固定值: ' + JSON.stringify(schema.const));
+  if (schema.default !== undefined) bits.push('默认: ' + JSON.stringify(schema.default));
+  if (schema.format) bits.push('format: ' + schema.format);
+  if (schema.minimum !== undefined || schema.maximum !== undefined) {
+    bits.push(`范围: ${schema.minimum ?? '-∞'} ~ ${schema.maximum ?? '+∞'}`);
+  }
+  return bits.join(' · ');
+}
+
 // 参数草稿：tools 用 inputSchema 的 properties 生成空对象；prompts 用 arguments 列表。
 function sampleArgs(tab: Tab, item: any): Record<string, unknown> {
   if (tab === 'tools') {
-    const props = item?.inputSchema?.properties || {};
-    const required: string[] = item?.inputSchema?.required || [];
+    const schema = item?.inputSchema;
+    const props = schema?.properties || {};
+    const required: string[] = schema?.required || [];
     const out: Record<string, any> = {};
-    for (const k of required) out[k] = sampleValue(props[k]);
+    for (const k of required) out[k] = sampleValue(deref(props[k], schema));
     return out;
   }
   if (tab === 'prompts') {
