@@ -1766,7 +1766,24 @@
             "usage": "mcp flow",
             "http": "GET /api/mcp/flow"
           },
-          "children": []
+          "children": [
+            {
+              "name": "get",
+              "path": [
+                "mcp",
+                "flow",
+                "get"
+              ],
+              "action": {
+                "id": "mcp.flow.get",
+                "module": "mcp",
+                "summary": "取一条请求流的完整往返：参数 + 返回（或错误）",
+                "usage": "mcp flow get",
+                "http": "GET /api/mcp/flow/:id"
+              },
+              "children": []
+            }
+          ]
         },
         {
           "name": "inspect",

@@ -31,6 +31,7 @@ import type {
   McpConfigSetAction,
   McpDisconnectAction,
   McpFlowAction,
+  McpFlowGetAction,
   McpInspectAction,
   McpPromptAction,
   McpReadAction,
@@ -211,6 +212,8 @@ export interface ApiClient {
   disconnect(input?: z.input<InstanceType<typeof McpDisconnectAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof McpDisconnectAction>['run']>>>;
 /** MCP 请求流：每次探查 / 调用的方法、参数、耗时、结果摘要（harness 视角） */
   flow(input?: z.input<InstanceType<typeof McpFlowAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof McpFlowAction>['run']>>>;
+/** 取一条请求流的完整往返：参数 + 返回（或错误） */
+  flowGet(input: z.input<InstanceType<typeof McpFlowGetAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof McpFlowGetAction>['run']>>>;
 /** 探查 MCP 服务器契约：serverInfo / capabilities / tools / prompts / resources（MCP 版 Swagger） */
   inspect(input?: z.input<InstanceType<typeof McpInspectAction>['_input']>): Promise<Awaited<ReturnType<InstanceType<typeof McpInspectAction>['run']>>>;
 /** 渲染一个 MCP 提示词（--args '{"k":"v"}'），返回 messages */
@@ -666,6 +669,12 @@ export function createApiClient(transport: Transport): ApiClient {
       const query = q.toString();
       if (query) path += (path.includes('?')) ? '&' + query : '?' + query;
       return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof McpFlowAction>['run']>>;
+    },
+    // action: mcp.flow.get
+    async flowGet(input: z.input<InstanceType<typeof McpFlowGetAction>['_input']>) {
+      const inp = input ?? ({} as z.input<InstanceType<typeof McpFlowGetAction>['_input']>);
+      const path = `/api/mcp/flow/${encodeURIComponent(String(inp["id"]))}`;
+      return (await transport.request("GET", path)) as Awaited<ReturnType<InstanceType<typeof McpFlowGetAction>['run']>>;
     },
     // action: mcp.inspect
     async inspect(input?: z.input<InstanceType<typeof McpInspectAction>['_input']>) {

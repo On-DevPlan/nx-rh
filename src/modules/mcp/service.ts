@@ -43,6 +43,14 @@ export interface McpFlowEntry {
   durationMs: number;
   error?: string;
   resultSummary?: unknown;
+  /**
+   * 成功往返的**原始返回**：面板点开一条流要能看到「到底返回了什么」，
+   * 光有 resultSummary（「3 项」）回答不了这个问题。
+   *
+   * 体积上限见 RESULT_CAP_BYTES：MCP 返回可能是整页文件内容，200 条流全量
+   * 驻留内存 + 每次 GET 全量序列化会拖垮面板。超限时换成截断说明对象。
+   */
+  result?: unknown;
 }
 
 interface Live {
@@ -55,6 +63,14 @@ interface Live {
 const FLOW_LIMIT = 200;
 const INSPECT_TIMEOUT_MS = 30_000;
 const CALL_TIMEOUT_MS = 120_000;
+/**
+ * 单条流的原始返回上限（按 JSON 序列化后的字节数估）。
+ *
+ * 64KB 足够装下常规工具返回（几屏文本 / 一页 JSON）；超过它的基本是
+ * 「读文件」「拉全量列表」这类，留在内存里对排查没有额外价值——
+ * 换成一个可读的截断说明，用户至少知道「返回很大，去 CLI --json 看」。
+ */
+const RESULT_CAP_BYTES = 64 * 1024;
 
 const live = new Map<string, Live>();
 const flows: McpFlowEntry[] = [];
@@ -256,7 +272,8 @@ async function trace<T>(
     const result = await withTimeout(fn(client), timeoutMs, `${method} 超时（>${timeoutMs / 1000}s）`);
     entry.ok = true;
     entry.durationMs = Date.now() - started;
-    entry.resultSummary = summarize(result);
+    entry.resultSummary = summarize(result, method);
+    entry.result = capResult(result);
     return result;
   } catch (err) {
     entry.durationMs = Date.now() - started;
@@ -286,17 +303,58 @@ function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> 
   });
 }
 
-function summarize(result: unknown): unknown {
+/**
+ * 一次往返的「一句话摘要」（面板列表行用它）。
+ *
+ * 只认已知的结果形状，把它们折成「N 项」；认不出来就回一句 `{ kind }`，
+ * **绝不回原始结果**——列表行显示整份 JSON 等于没有摘要。
+ *
+ * `items` 是分页包装的形状（paged 的返回值）；按 method 换成更有意义的名字，
+ * 否则列表里全是「items: 42 项」，看不出那是工具还是提示词。
+ * `contents` 是 resources/read：里面就是文件正文，整份显示会把表格撑爆。
+ */
+function summarize(result: unknown, method = ''): unknown {
   const r = result as Record<string, unknown> | null;
-  if (!r || typeof r !== 'object') return result;
+  if (!r || typeof r !== 'object') return { value: String(result) };
   const out: Record<string, unknown> = {};
-  for (const key of ['tools', 'prompts', 'resources', 'resourceTemplates', 'content', 'messages']) {
+  for (const key of ['tools', 'prompts', 'resources', 'resourceTemplates', 'content', 'contents', 'messages']) {
     if (Array.isArray(r[key])) out[key] = `${(r[key] as unknown[]).length} 项`;
   }
+  if (Array.isArray(r.items)) out[pagedLabel(method)] = `${(r.items as unknown[]).length} 项`;
   if (r.isError !== undefined) out.isError = r.isError;
   if (r.serverInfo) out.serverInfo = r.serverInfo;
   if (r.nextCursor) out.nextCursor = r.nextCursor;
-  return Object.keys(out).length ? out : result;
+  return Object.keys(out).length ? out : { kind: Array.isArray(result) ? 'array' : 'object' };
+}
+
+/** 分页包装的 items 该叫什么：tools/list → tools，resources/templates/list → templates。 */
+function pagedLabel(method: string): string {
+  if (method.startsWith('tools/')) return 'tools';
+  if (method.startsWith('prompts/')) return 'prompts';
+  if (method === 'resources/templates/list') return 'templates';
+  if (method.startsWith('resources/')) return 'resources';
+  return 'items';
+}
+
+/**
+ * 留一份可展示的原始返回，超过 RESULT_CAP_BYTES 就换成截断说明。
+ *
+ * 为什么不在返回时截断文本：截断后的 JSON 不再是合法 JSON，面板上「复制走」
+ * 会得到坏数据。宁可明确告诉用户「太大，没留」，也不给一份看起来完整的残片。
+ */
+function capResult(result: unknown): unknown {
+  let text: string;
+  try {
+    text = JSON.stringify(result) ?? '';
+  } catch {
+    // 循环引用等不可序列化的返回：留着也渲染不出来
+    return { __omitted: '返回不可序列化（含循环引用？）' };
+  }
+  if (text.length <= RESULT_CAP_BYTES) return result;
+  return {
+    __omitted: `返回过大（约 ${Math.round(text.length / 1024)}KB，上限 ${RESULT_CAP_BYTES / 1024}KB），未保留`,
+    __hint: '需要完整返回时用 CLI：nx-rh mcp call <server> <tool> --args ... --json',
+  };
 }
 
 /** 探查中的「这一类没查成」：契约页要能显示残缺，而不是整页报错。 */
@@ -460,8 +518,44 @@ export async function readResource(server: string, uri: string): Promise<unknown
 
 // ─── 流（工作台的「请求/响应」流水） ───────────────────────────────────
 
-export function listFlows(limit = 100): McpFlowEntry[] {
-  return flows.slice(-limit).reverse();
+/**
+ * 列表视图的流条目：**不含 params / result 正文**。
+ *
+ * 为什么不直接给完整条目：面板每次 SSE 通知都会重拉列表（一次探查连发 4-5 条），
+ * 40 条 × 64KB 的返回正文会让「刷新一个表格」变成一次几 MB 的传输。
+ * 正文按需取（getFlow(id)），列表只带「能点开」所需的元信息。
+ */
+export interface McpFlowSummary {
+  id: number;
+  at: string;
+  server: string;
+  transport: McpTransportKind;
+  method: string;
+  ok: boolean;
+  durationMs: number;
+  error?: string;
+  resultSummary?: unknown;
+  /** 正文是否被截断（点开时也要告诉用户「这里不是全量」） */
+  truncated?: boolean;
+}
+
+export function listFlows(limit = 100): McpFlowSummary[] {
+  return flows.slice(-limit).reverse().map(toSummary);
+}
+
+/** 单条流的完整往返（面板点开一行时取）：参数 + 返回 / 错误。 */
+export function getFlow(id: number): McpFlowEntry {
+  const hit = flows.find((f) => f.id === id);
+  if (!hit) throw notFound(`请求流记录不存在: ${id}（可能已被清空或超出 ${FLOW_LIMIT} 条上限）`);
+  return hit;
+}
+
+function toSummary(f: McpFlowEntry): McpFlowSummary {
+  const { params: _params, result, ...rest } = f;
+  return {
+    ...rest,
+    truncated: Boolean(result && typeof result === 'object' && '__omitted' in (result as object)),
+  };
 }
 
 export function clearFlows(): { cleared: number } {

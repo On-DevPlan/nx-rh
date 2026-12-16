@@ -160,6 +160,8 @@ export class McpReadAction extends ActionBase<typeof readInput> {
 
 // ─── mcp.flow ──────────────────────────────────────────────────────────
 
+// 列表只给元信息（不含 params / result 正文）：面板每次 SSE 通知都会重拉，
+// 正文按需走 mcp.flow.get。
 const flowInput = z.object({
   limit: z.number().optional().describe('最多返回多少条（默认 100）'),
   clear: z.boolean().optional().describe('清空流记录'),
@@ -190,6 +192,39 @@ export class McpFlowAction extends ActionBase<typeof flowInput> {
       return [];
     }
     return service.listFlows(ctx.limit ?? 100);
+  }
+}
+
+// ─── mcp.flow.get ──────────────────────────────────────────────────────
+
+// 单条流的完整往返：面板点开一行时取参数与返回；CLI 等价 `mcp flow get <id>`。
+// 列表刻意不带正文（面板每次 SSE 通知都会重拉，40 条 × 64KB 会把刷新拖成几 MB），
+// 正文只在用户点开那一条时取。
+const flowGetInput = z.object({
+  id: z.number().describe('流编号（mcp flow 输出里的第二列）'),
+});
+
+export class McpFlowGetAction extends ActionBase<typeof flowGetInput> {
+  @action({
+    id: 'mcp.flow.get',
+    cli: ['mcp', 'flow', 'get'],
+    http: ['GET', '/api/mcp/flow/:id'],
+    summary: '取一条请求流的完整往返：参数 + 返回（或错误）',
+    args: ['id'],
+    input: flowGetInput,
+    render: (f: any) =>
+      [
+        `${f.at.slice(11, 19)} #${f.id} ${f.server}/${f.method} ${f.ok ? '✓' : '✗'} ${f.durationMs}ms`,
+        '',
+        '参数:',
+        JSON.stringify(f.params, null, 2),
+        '',
+        f.ok ? '返回:' : '错误:',
+        f.ok ? JSON.stringify(f.result, null, 2) : String(f.error || ''),
+      ].join('\n'),
+  })
+  override async run(ctx: ActionInput<this['_input']>): Promise<unknown> {
+    return service.getFlow(ctx.id);
   }
 }
 

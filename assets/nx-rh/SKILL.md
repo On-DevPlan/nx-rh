@@ -83,13 +83,15 @@ nx-rh mcp inspect <名>                   # serverInfo / capabilities / tools / 
 nx-rh mcp call <名> <tool> --args '{"k":"v"}'
 nx-rh mcp prompt <名> <prompt> --args '{"k":"v"}'
 nx-rh mcp read <名> <uri>
-nx-rh mcp flow                           # 每一次往返：方法 / 参数 / 耗时 / 结果摘要
+nx-rh mcp flow                           # 每一次往返：方法 / 耗时 / 结果摘要
+nx-rh mcp flow get <id>                  # 单条往返的完整内容：参数 + 返回（或错误）
 nx-rh mcp disconnect [<名>]              # 断开（进程结束会自动清）
 ```
 
 判定顺序：先 `mcp servers` 看配置是否存在 → `mcp inspect` 看服务器是否真的声明了对应能力
 （capabilities 决定 tools/prompts/resources 哪些会被探查）→ 再针对单个工具调用。
-失败时先看 `mcp flow` 里那条记录的 error 与耗时，再决定是不是服务器自身的问题。
+失败时先 `mcp flow` 找到那条记录，再 `mcp flow get <id>` 看完整错误与参数，最后决定是不是
+服务器自身的问题。面板上点开请求流的任意一行是同一份内容。
 
 ## 检查清单
 

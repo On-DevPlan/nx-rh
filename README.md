@@ -64,11 +64,14 @@ nx-rh mcp read fs file:///D:/x/a.txt
 
 # 5) 请求流：每次往返的方法、参数、耗时、结果摘要（面板右侧同一份数据）
 nx-rh mcp flow
+#    列表只有元信息；点开一条（或 mcp flow get <id>）看参数 + 原始返回 / 完整错误
+nx-rh mcp flow get 42
 ```
 
 面板的「MCP 调试」页是三栏工作台：左栏服务器与配置编辑，中栏契约
 （工具 / 提示词 / 资源三视图，工具入参会按 inputSchema 生成草稿），右栏触发结果与请求流。
-这条链路走的是真实 MCP 协议往返，不是静态解析——单测
+请求流每一行都能点开——参数、成功时的原始返回、失败时的完整错误各占一块，都可复制；
+列表随 SSE 自动刷新，不用手点。这条链路走的是真实 MCP 协议往返，不是静态解析——单测
 `tests/unit/mcp.test.mjs` 用 `tests/fixtures/mcp-fixture.mjs` 起了一个 stdio 服务器全程验证。
 
 ## 快速开始

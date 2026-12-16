@@ -13,6 +13,7 @@ import { McpServerRemoveAction } from './config.js';
 import { McpCallAction } from './debug.js';
 import { McpDisconnectAction } from './debug.js';
 import { McpFlowAction } from './debug.js';
+import { McpFlowGetAction } from './debug.js';
 import { McpInspectAction } from './debug.js';
 import { McpPromptAction } from './debug.js';
 import { McpReadAction } from './debug.js';
@@ -27,6 +28,7 @@ export const ACTIONS: readonly (new (deps: Container) => ActionBase)[] = [
   McpCallAction,
   McpDisconnectAction,
   McpFlowAction,
+  McpFlowGetAction,
   McpInspectAction,
   McpPromptAction,
   McpReadAction,
@@ -41,6 +43,7 @@ export { McpServerRemoveAction };
 export { McpCallAction };
 export { McpDisconnectAction };
 export { McpFlowAction };
+export { McpFlowGetAction };
 export { McpInspectAction };
 export { McpPromptAction };
 export { McpReadAction };

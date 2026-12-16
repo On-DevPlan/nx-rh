@@ -25,6 +25,20 @@ server.registerTool(
   async ({ text }) => ({ content: [{ type: 'text', text: 'echo:' + text }] }),
 );
 
+// 大返回夹具：验证「流里不整份留存超大返回」（RESULT_CAP_BYTES = 64KB）。
+// 用开关而不是默认注册：其余测试断言「工具只有 echo」，多一个工具会连坐它们。
+if (process.env.FIXTURE_BLOB === '1') {
+  server.registerTool(
+    'blob',
+    {
+      title: 'Blob',
+      description: '返回指定 KB 数的填充文本（验证流里的大返回截断）',
+      inputSchema: { kb: z.number().describe('要返回多少 KB 文本') },
+    },
+    async ({ kb }) => ({ content: [{ type: 'text', text: 'x'.repeat(kb * 1024) }] }),
+  );
+}
+
 if (PAGINATE) {
   server.registerTool(
     'echo2',

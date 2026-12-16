@@ -88,33 +88,108 @@
   table-layout: fixed;
 }
 
+/* 表头吸顶：流长了以后滚动时仍知道每列是什么（这表以前没有表头） */
+.mcp-flows thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface, #fff);
+}
+
+/* 每行可点开看完整往返：给整行一个「可点」的手感，键盘也能进（tabIndex + Enter） */
+.mcp-flow-row {
+  cursor: pointer;
+}
+
+.mcp-flow-row:hover,
+.mcp-flow-row:focus-visible {
+  background: var(--surface-2, #f5f7fa);
+  outline: none;
+}
+
+.mcp-flow-row.active {
+  background: var(--surface-2, #f0f3f8);
+}
+
 .mcp-flows td {
   overflow-wrap: anywhere;
 }
 
+/* 时间不能折行：`09:22:` + `07` 拆两行既难读又让整行变高 */
 .mcp-flows th:nth-child(1),
 .mcp-flows td:nth-child(1) {
-  width: 58px;
+  width: 66px;
+  white-space: nowrap;
 }
 
+/* 服务器 / 方法：方法在上、服务器在下（两行），方法名不折行也不截断——
+   排查时「调的是哪个方法」比服务器名重要，后者在详情弹窗里还有完整值。
+   176px = 最长的 `resources/templates/list`（158px）+ 单元格左右内边距。 */
 .mcp-flows th:nth-child(2),
 .mcp-flows td:nth-child(2) {
-  width: 24%;
+  width: 176px;
+  overflow: hidden;
+}
+
+.mcp-flow-target {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.3;
+  min-width: 0;
+}
+
+.mcp-flow-target > span:first-child {
+  white-space: nowrap;
+}
+
+.mcp-flow-target > span:last-child {
+  font-size: 11px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .mcp-flows th:nth-child(3),
 .mcp-flows td:nth-child(3) {
-  width: 122px;
+  width: 40px;
+  white-space: nowrap;
 }
 
 .mcp-flows th:nth-child(4),
 .mcp-flows td:nth-child(4) {
-  width: 24px;
+  width: 52px;
+  white-space: nowrap;
 }
 
+/* 摘要列（成功给一句话，失败给完整错误）：吃掉剩余宽度，能多显示几个字 */
 .mcp-flows th:nth-child(5),
 .mcp-flows td:nth-child(5) {
-  width: 46px;
+  width: auto;
+  overflow-wrap: anywhere;
+}
+
+/* 点开一条流后的完整往返：参数 / 返回各一块，块头带「复制」 */
+.mcp-flow-facts {
+  margin: 0 0 12px;
+}
+
+.mcp-flow-block {
+  margin-bottom: 12px;
+}
+
+.mcp-flow-block-head {
+  justify-content: space-between;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.mcp-flow-block .code-block {
+  max-height: 320px;
+}
+
+.mcp-flow-block .code-block.bad {
+  color: #a63a3a;
+  background: rgba(208, 91, 91, 0.08);
 }
 
 /* 选中项的字段表：字段/类型/必填/含义，嵌套展开到两层 */

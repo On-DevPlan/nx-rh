@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../../api/client.js';
 import { useToast } from '../../components/ui/index.js';
+import { FlowList } from './parts/FlowList.js';
 
 type Tab = 'tools' | 'prompts' | 'resources';
 
@@ -173,6 +174,12 @@ export default function McpPage() {
     await loadServers();
   };
 
+  const clearFlows = async () => {
+    // 清空走同一条 GET 的 clear 参数（一条 action 一份声明，面板不另开路由）
+    await api('/api/mcp/flow?clear=true');
+    setFlows([]);
+  };
+
   return (
     <div className="page mcp">
       <div className="mcp-grid">
@@ -317,35 +324,7 @@ export default function McpPage() {
             </>
           )}
 
-          <div className="row mcp-flow-head">
-            <h2>请求流（{flows.length}）</h2>
-            <button className="btn ghost small" onClick={() => loadFlows()}>
-              刷新
-            </button>
-          </div>
-          <table className="tbl dense mcp-flows">
-            <tbody>
-              {flows.map((f) => (
-                <tr key={f.id}>
-                  <td className="muted mono">{f.at.slice(11, 19)}</td>
-                  <td className="mono ellipsis" title={f.server}>
-                    {f.server}
-                  </td>
-                  <td className="mono">{f.method}</td>
-                  <td>{f.ok ? '✓' : '✗'}</td>
-                  <td className="muted">{f.durationMs}ms</td>
-                  <td className="muted ellipsis" title={f.error || ''}>
-                    {f.error || ''}
-                  </td>
-                </tr>
-              ))}
-              {!flows.length ? (
-                <tr>
-                  <td className="muted">（还没有请求）</td>
-                </tr>
-              ) : null}
-            </tbody>
-          </table>
+          <FlowList flows={flows} onRefresh={loadFlows} onClear={clearFlows} />
         </section>
       </div>
     </div>
