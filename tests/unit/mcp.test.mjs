@@ -87,3 +87,61 @@ test('断开连接', async () => {
   const list = await service.listServers();
   assert.equal(list[0].connected, false);
 });
+
+// ─── 真实世界的「不规矩」服务器 ───────────────────────────────────────
+//
+// rive（streamable-http）就是这样：capabilities 里声明了 prompts，
+// 但 prompts/list 回 -32601 Not implemented。旧实现让这个错误直接冒泡，
+// 结果整次探查失败——已经拿到的 42 个工具全被丢掉，面板只剩一行红字。
+// 契约页必须「能显示多少显示多少」，缺口单独列出来。
+
+test('声明了 prompts 但 prompts/list 未实现：其余类别照常返回，缺口进 warnings', async () => {
+  await service.saveMcpConfig({
+    mcpServers: {
+      broken: {
+        command: process.execPath,
+        args: [FIXTURE],
+        env: { ...process.env, FIXTURE_PROMPTS_BROKEN: '1' },
+      },
+    },
+  });
+
+  const d = await service.inspect('broken');
+  assert.deepEqual(d.tools.map((t) => t.name), ['echo'], '工具不该被 prompts 的失败连坐');
+  assert.deepEqual(d.prompts, []);
+  assert.equal(d.warnings.length, 1);
+  assert.equal(d.warnings[0].method, 'prompts/list');
+  assert.equal(d.warnings[0].unsupported, true, '-32601 要标记成「未实现」而不是普通故障');
+
+  // 流里也要留下这条失败记录（排查时按方法名能找到）
+  const flow = service.listFlows(50).find((f) => f.method === 'prompts/list' && f.ok === false);
+  assert.ok(flow, '失败的往返同样要记流');
+
+  await service.disconnect('broken');
+});
+
+test('分页：tools/list 带 nextCursor 时翻完所有页', async () => {
+  await service.saveMcpConfig({
+    mcpServers: {
+      paged: {
+        command: process.execPath,
+        args: [FIXTURE],
+        env: { ...process.env, FIXTURE_PAGINATE: '1' },
+      },
+    },
+  });
+
+  const d = await service.inspect('paged');
+  assert.deepEqual(d.tools.map((t) => t.name), ['echo', 'echo2'], '只取第一页会漏掉 echo2');
+  assert.equal(d.warnings.length, 0);
+
+  // 每次翻页各记一条流：两条 tools/list（第一页无 cursor、第二页带 cursor）
+  const pages = service.listFlows(50).filter((f) => f.method === 'tools/list' && f.ok);
+  assert.ok(pages.length >= 2, `应至少两条翻页记录，实际 ${pages.length}`);
+  assert.ok(
+    pages.some((f) => f.params && f.params.cursor === '1'),
+    '第二条要带 cursor，否则翻页没真的发生',
+  );
+
+  await service.disconnect('paged');
+});

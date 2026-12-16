@@ -2,8 +2,9 @@
 // 职责只有两件：发静态面板文件 + 把 /api/* 交给 ApiRouter。
 import http from 'node:http';
 import type { IncomingMessage, ServerResponse, Server as HttpServer } from 'node:http';
-import { extname, resolve, sep } from 'node:path';
+import { extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { existsSync } from 'node:fs';
 import fsp from 'node:fs/promises';
 import { ApiRouter, sendJson } from './api.js';
 import { registry } from './registry.js';
@@ -11,12 +12,30 @@ import { corsHeaders, isPreflight, parseAllowOrigin, preflightHeaders, type Allo
 import { DEFAULT_PORT } from '../core/paths.js';
 import { asAbsolutePath, type AbsolutePath } from '../core/brand.js';
 
-// vite 的 outDir：
-//   构建后 dist/runtime/server.js → dist/web/public
-//   源码态 src/runtime/server.ts → src/web/public（dev 下由 vite 直接服务，仅兜底）
-const PUBLIC_DIR: AbsolutePath = asAbsolutePath(
-  resolve(fileURLToPath(new URL('../web/public/', import.meta.url))),
-);
+// 面板静态目录：vite 的 outDir 只有一处——仓库根的 dist/web/public（见 vite.config.ts）。
+//
+// 两种运行形态都要落到**同一个**目录：
+//   · 构建后 dist/runtime/server.js → ../web/public/            = dist/web/public
+//   · 源码态 src/runtime/server.ts  → ../../dist/web/public/    （tsx 直跑时 __dirname 在 src 下）
+//
+// 旧实现按相对位置算，源码态会去找 src/web/public——那是迁移前旧 vite 配置的产物目录，
+// 于是 `nx-rh serve`（走源码）发的是过期静态页，甚至 404。这里按「谁存在」挑，
+// 并优先 dist：dev 有 vite 热更新，源码态跑 serve 时用户要的正是最近一次 build 的面板。
+const PUBLIC_CANDIDATES = [
+  new URL('../web/public/', import.meta.url), // dist/runtime → dist/web/public
+  new URL('../../dist/web/public/', import.meta.url), // src/runtime → dist/web/public
+];
+
+function resolvePublicDir(): AbsolutePath {
+  for (const u of PUBLIC_CANDIDATES) {
+    const dir = resolve(fileURLToPath(u));
+    if (existsSync(join(dir, 'index.html'))) return asAbsolutePath(dir);
+  }
+  // 都没有（还没 build 过）：给出第一候选，静态请求会 404，但 API 照常可用。
+  return asAbsolutePath(resolve(fileURLToPath(PUBLIC_CANDIDATES[0]!)));
+}
+
+const PUBLIC_DIR: AbsolutePath = resolvePublicDir();
 
 
 const MIME: Record<string, string> = {

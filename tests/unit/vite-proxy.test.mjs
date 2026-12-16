@@ -6,7 +6,21 @@
 // **整个面板在 dev 模式起不来**（生产构建不走代理，所以只有 dev 会中招）。
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { shouldServeLocally } from '../../vite.config.js';
+import { existsSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { shouldServeLocally } from '../../vite.config.ts';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+
+// 迁移到 TS 后仓库里曾同时留着 vite.config.js（旧）与 vite.config.ts（新）。
+// Vite 解析配置时 .js 优先，于是 build 用的是旧 outDir（src/web/public），
+// 而 serve 跑 dist 产物、去 dist/web/public 找页面 → 面板 404。
+// 这条测试钉住「只能有一份配置」，否则同样的故障会静默复发。
+test('仓库里只有一份 vite 配置（.js 会盖掉 .ts）', () => {
+  assert.equal(existsSync(join(ROOT, 'vite.config.js')), false, '旧的 vite.config.js 必须删掉');
+  assert.equal(existsSync(join(ROOT, 'vite.config.ts')), true);
+});
 
 test('前端模块请求交回 Vite，不被代理吞掉', () => {
   // 就是这条路径触发了原始故障

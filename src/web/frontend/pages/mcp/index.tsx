@@ -9,6 +9,12 @@ import { useToast } from '../../components/ui/index.js';
 
 type Tab = 'tools' | 'prompts' | 'resources';
 
+// MCP 往返比普通接口慢得多：后端给 tools/call 的上限是 120s（service.ts 的
+// CALL_TIMEOUT_MS），前端若用默认的 30s，就会出现「服务器 30s 才返回、页面先说超时」
+// 这种自相矛盾的结果——流里记着 ✓，结果区却是红字。这里跟着后端的上限走。
+const MCP_CALL_TIMEOUT_MS = 130_000;
+const MCP_INSPECT_TIMEOUT_MS = 60_000;
+
 export default function McpPage() {
   const toast = useToast();
   const [servers, setServers] = useState<any[]>([]);
@@ -20,6 +26,7 @@ export default function McpPage() {
   const [argsText, setArgsText] = useState('{}');
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState('');
+  const [warnings, setWarnings] = useState<Array<{ method: string; error: string; unsupported: boolean }>>([]);
   const [flows, setFlows] = useState<any[]>([]);
   const [busy, setBusy] = useState('');
 
@@ -39,10 +46,25 @@ export default function McpPage() {
   }, []);
 
   useEffect(() => {
-    loadServers().catch((e) => setError(String(e?.message || e)));
+    // 进页面就自动探查第一台服务器：中间一栏「选一台点探查」的空白态
+    // 让每次打开都要多点一次，而契约页本来就是这页的主体。
+    void (async () => {
+      try {
+        const list = await api<any[]>('/api/mcp/servers');
+        setServers(list);
+        if (list.length) {
+          setActive(list[0].name);
+          await doInspect(list[0].name);
+        }
+      } catch (e) {
+        setError(String((e as Error)?.message || e));
+      }
+    })();
     loadConfig().catch(() => {});
     loadFlows().catch(() => {});
-  }, [loadServers, loadConfig, loadFlows]);
+    // 只跑一次：doInspect 用参数拿服务器名，不依赖 active。
+    // 项目没有启用 react-hooks 插件，所以依赖数组写空是有意的。
+  }, []);
 
   const saveConfig = async () => {
     let parsed: any;
@@ -67,13 +89,19 @@ export default function McpPage() {
     setBusy('inspect');
     setError('');
     try {
-      const d = await api<any>('/api/mcp/inspect', { method: 'POST', body: { server } });
+      const d = await api<any>('/api/mcp/inspect', {
+        method: 'POST',
+        timeoutMs: MCP_INSPECT_TIMEOUT_MS,
+        body: { server },
+      });
       setInspect(d);
+      setWarnings(d.warnings || []);
       setTarget(null);
       setResult(null);
       await loadFlows();
     } catch (e) {
       setInspect(null);
+      setWarnings([]);
       setError(String((e as Error)?.message || e));
     } finally {
       setBusy('');
@@ -112,21 +140,25 @@ export default function McpPage() {
       if (tab === 'tools') {
         d = await api<any>('/api/mcp/call', {
           method: 'POST',
+          timeoutMs: MCP_CALL_TIMEOUT_MS,
           body: { server: active, tool: target.name, args },
         });
       } else if (tab === 'prompts') {
         d = await api<any>('/api/mcp/prompt', {
           method: 'POST',
+          timeoutMs: MCP_CALL_TIMEOUT_MS,
           body: { server: active, prompt: target.name, args },
         });
       } else {
         d = await api<any>('/api/mcp/read', {
           method: 'POST',
+          timeoutMs: MCP_CALL_TIMEOUT_MS,
           body: { server: active, uri: target.uri },
         });
       }
       setResult(d);
     } catch (e) {
+      // 失败也照常刷流：这次往返在服务端已经记下了，用户要能在右侧看到它
       setResult({ error: String((e as Error)?.message || e) });
     } finally {
       setBusy('');
@@ -157,6 +189,23 @@ export default function McpPage() {
       </div>
 
       {error ? <div className="card error">{error}</div> : null}
+      {warnings.length ? (
+        <div className="card warn">
+          <strong>部分能力没查成</strong>
+          <ul className="mcp-warn">
+            {warnings.map((w) => (
+              <li key={w.method}>
+                <span className="mono">{w.method}</span>{' '}
+                {w.unsupported ? (
+                  <span className="muted">服务器声明了该能力但未实现——这一类显示为空</span>
+                ) : (
+                  <span className="muted">{w.error}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       <div className="mcp-grid">
         <section className="card">

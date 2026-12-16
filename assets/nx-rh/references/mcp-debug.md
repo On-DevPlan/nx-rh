@@ -48,6 +48,16 @@ nx-rh mcp inspect <名>
 **判读规则**：capabilities 没声明的类别不会被查（不是「查了但为空」）。服务器连不上时
 错误会直接返回，先看 `mcp flow` 里那条记录的 error。
 
+**「声明了但没实现」是常态，不是故障**：有些服务器（例如 rive）在 capabilities 里声明
+`prompts`，`prompts/list` 却回 `-32601 Not implemented`。这种情况：
+
+- 其余类别（tools / resources）照常返回，**不会**因为一类失败把整页打空；
+- 失败的那一类显示为空，并在 `warnings` 里点名，面板顶部提示「部分能力没查成」；
+- CLI 输出的末尾会多一行 `! prompts/list: 服务器声明了该能力但未实现（…）`。
+
+**分页会自动翻完**：`tools/list` 等接口带 `nextCursor` 时会一直翻到没有下一页，
+所以列表是服务器提供的全量，不是第一页。每次翻页各记一条流。
+
 ## 3. 触发
 
 ```bash
@@ -83,4 +93,6 @@ nx-rh mcp flow [--limit N] [--clear]
 | `MCP 服务器不存在` | 配置没保存 / 名字拼错：先 `mcp config` 看全量 |
 | stdio 连不上 | `command` 不在 PATH，或 Windows 下需要 `npx.cmd`；也可写绝对路径 |
 | tools 列表为空 | capabilities 没声明 tools（有些服务器只提供 prompts/resources） |
+| 某类显示为空 + 提示「未实现」 | 服务器声明了该能力却没实现（`-32601`）。不是配置问题，其余类别可用 |
+| 面板报「请求超时」但流里是 ✓ | 前端等待上限低于后端。工具调用最长 120s，面板已放到 130s |
 | 调用超时 | 默认 120s；长时间任务先确认服务器自身行为，再看 `mcp flow` 的耗时 |

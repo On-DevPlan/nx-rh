@@ -1,8 +1,9 @@
 # 依赖与产物
 node_modules/
 
-# 前端构建产物（vite build 输出，serve 与发版前生成）
-src/web/public/
+# 前端构建产物（vite build 输出到 dist/web/public，serve 与发版前生成）
+# 注意：只有 dist/ 一处。旧的 src/web/public/ 是迁移前 vite.config.js 的产物目录，
+# 那份配置已删——留着这个 ignore 会让「产物到底在哪」再次变得含糊。
 *.log
 
 # 工作区私有数据

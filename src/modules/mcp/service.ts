@@ -299,6 +299,14 @@ function summarize(result: unknown): unknown {
   return Object.keys(out).length ? out : result;
 }
 
+/** 探查中的「这一类没查成」：契约页要能显示残缺，而不是整页报错。 */
+export interface InspectWarning {
+  method: string;
+  error: string;
+  /** true = 服务器声明了该能力却回 -32601（协议上的「未实现」），不是网络故障 */
+  unsupported: boolean;
+}
+
 export interface InspectResult {
   server: string;
   transport: McpTransportKind;
@@ -309,24 +317,96 @@ export interface InspectResult {
   prompts: unknown[];
   resources: unknown[];
   resourceTemplates: unknown[];
+  /** 某一类探查失败的原因（其余类别照常返回） */
+  warnings: InspectWarning[];
   elapsedMs: number;
 }
 
-/** 探查一台服务器：能力声明 + 全部 tools/prompts/resources（这就是「服务端契约页」）。 */
+const MAX_PAGES = 50;
+
+function messageOf(err: unknown): string {
+  return String((err as Error)?.message || err);
+}
+
+// MCP 的「方法未实现」是 -32601（JSON-RPC MethodNotFound）。
+// 关键区别：这是**服务器自己说的**，不是连不上——必须降级成空列表 + 提示，
+// 不能让它把整次探查（已经拿到的 tools）一起炸掉。
+function isMethodNotFound(err: unknown): boolean {
+  return (err as { code?: number })?.code === -32601;
+}
+
+/**
+ * 翻页取全量：MCP 的 list 系列用 nextCursor 分页，SDK 不会自动翻。
+ * 只取第一页会让「42 个工具」这类服务器看起来缺斤少两；翻页失败同样只记 warning。
+ */
+async function paged<T>(
+  server: string,
+  kind: McpTransportKind,
+  method: string,
+  warnings: InspectWarning[],
+  fetchPage: (c: Client, cursor?: string) => Promise<{ items: T[]; nextCursor?: string }>,
+): Promise<T[]> {
+  const out: T[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < MAX_PAGES; page++) {
+    try {
+      const r = await trace(server, kind, method, cursor ? { cursor } : {}, (c) => fetchPage(c, cursor));
+      out.push(...r.items);
+      cursor = r.nextCursor;
+      if (!cursor) return out;
+    } catch (err) {
+      warnings.push({ method, error: messageOf(err), unsupported: isMethodNotFound(err) });
+      return out;
+    }
+  }
+  warnings.push({ method, error: `分页超过 ${MAX_PAGES} 页，已截断`, unsupported: false });
+  return out;
+}
+
+/**
+ * 探查一台服务器：能力声明 + 全部 tools/prompts/resources（这就是「服务端契约页」）。
+ *
+ * 每一类独立成败：服务器声明了某能力却回 -32601（真实案例：rive 声明 prompts 但
+ * prompts/list 未实现）时，其余类别照常展示，失败原因进 warnings。
+ * 只有「连不上」才整体失败——那是用户需要先修的问题。
+ */
 export async function inspect(server: string): Promise<InspectResult> {
   const def = await requireServer(server);
   const kind = transportOf(def);
   const started = Date.now();
   const { client } = await connect(server);
 
-  const capabilities = client.getServerCapabilities() ?? {};
+  const capabilities = (client.getServerCapabilities() ?? {}) as Record<string, unknown>;
   const serverInfo = client.getServerVersion() ?? null;
   const instructions = client.getInstructions?.();
+  const warnings: InspectWarning[] = [];
+  // 只查服务器声明过的类别：没声明就调属于明知故问，还平白多一条失败流。
+  const declared = (k: string) => Boolean(capabilities[k]);
 
-  const tools = capabilities && (capabilities as { tools?: unknown }).tools ? await trace(server, kind, 'tools/list', {}, (c) => c.listTools()) : { tools: [] as unknown[] };
-  const prompts = capabilities && (capabilities as { prompts?: unknown }).prompts ? await trace(server, kind, 'prompts/list', {}, (c) => c.listPrompts()) : { prompts: [] as unknown[] };
-  const resources = capabilities && (capabilities as { resources?: unknown }).resources ? await trace(server, kind, 'resources/list', {}, (c) => c.listResources()).catch(() => ({ resources: [] as unknown[] })) : { resources: [] as unknown[] };
-  const templates = capabilities && (capabilities as { resources?: unknown }).resources ? await trace(server, kind, 'resources/templates/list', {}, (c) => c.listResourceTemplates()).catch(() => ({ resourceTemplates: [] as unknown[] })) : { resourceTemplates: [] as unknown[] };
+  const tools = declared('tools')
+    ? await paged(server, kind, 'tools/list', warnings, async (c, cursor) => {
+        const r = await c.listTools(cursor ? { cursor } : undefined);
+        return { items: r.tools as unknown[], nextCursor: r.nextCursor };
+      })
+    : [];
+  const prompts = declared('prompts')
+    ? await paged(server, kind, 'prompts/list', warnings, async (c, cursor) => {
+        const r = await c.listPrompts(cursor ? { cursor } : undefined);
+        return { items: r.prompts as unknown[], nextCursor: r.nextCursor };
+      })
+    : [];
+  const resources = declared('resources')
+    ? await paged(server, kind, 'resources/list', warnings, async (c, cursor) => {
+        const r = await c.listResources(cursor ? { cursor } : undefined);
+        return { items: r.resources as unknown[], nextCursor: r.nextCursor };
+      })
+    : [];
+  const resourceTemplates = declared('resources')
+    ? await paged(server, kind, 'resources/templates/list', warnings, async (c, cursor) => {
+        const r = await c.listResourceTemplates(cursor ? { cursor } : undefined);
+        return { items: r.resourceTemplates as unknown[], nextCursor: r.nextCursor };
+      })
+    : [];
 
   return {
     server,
@@ -334,10 +414,11 @@ export async function inspect(server: string): Promise<InspectResult> {
     serverInfo,
     capabilities,
     instructions,
-    tools: (tools as { tools?: unknown[] }).tools ?? [],
-    prompts: (prompts as { prompts?: unknown[] }).prompts ?? [],
-    resources: (resources as { resources?: unknown[] }).resources ?? [],
-    resourceTemplates: (templates as { resourceTemplates?: unknown[] }).resourceTemplates ?? [],
+    tools,
+    prompts,
+    resources,
+    resourceTemplates,
+    warnings,
     elapsedMs: Date.now() - started,
   };
 }

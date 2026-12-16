@@ -44,6 +44,13 @@
   color: #a63a3a;
 }
 
+/* 探查告警：部分能力没查成时列出来，别让整页空白吞掉「其余类别其实拿到了」 */
+.mcp-warn {
+  margin: 8px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
 .row {
   display: flex;
   align-items: center;

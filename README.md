@@ -78,8 +78,13 @@ nx-rh mcp flow
 pnpm install
 pnpm run dev          # 前端热更新 :5180（/api 代理到 :7800）
 pnpm run dev:serve    # 只起后端 :7800，不自动开浏览器
-pnpm run build        # 构建前端到 src/web/public
+pnpm run build        # 构建前端到 dist/web/public
 pnpm start            # 构建 + 起面板
+
+# 让全局的 `nx-rh` 命令跑本仓库源码（改码即生效，不用发版）
+pnpm run link:local
+nx-rh version         # 直接反映当前 src/
+pnpm run unlink:local # 还原成覆盖前的启动器
 
 # 发布为 npm 包后
 npx nx-rh serve
@@ -87,6 +92,22 @@ npx nx-rh serve
 # 校验：lint + 构建 + 端到端冒烟 + 单元/一致性测试
 pnpm test
 ```
+
+### 跑源码还是跑 dist
+
+`bin/cli.mjs` 按「这个 bin 是不是在源码树里」决定，**不按 dist 在不在**：
+
+| 场景 | 跑什么 |
+| --- | --- |
+| 仓库内 / `link:local` 之后 | `src/runtime/cli.ts`（tsx 直跑，永远是当前代码） |
+| npm 安装后的 `node_modules/nx-rh` | `dist/runtime/cli.js` |
+| `NX_RH_MODE=dist` | 强制跑构建产物（验证发布形态时用） |
+
+旧实现只看 `dist/` 存不存在，于是仓库里留着一份旧产物时，改完 `src/` 敲命令跑的仍是旧代码，
+且毫无提示。现在源码树一律跑源码，`NX_RH_MODE=dist` 才验证构建产物。
+
+前端产物只有一处：`dist/web/public/`（`vite.config.ts` 的 outDir）。`serve` 会先找它，
+找不到才退回旧位置，所以**先 `pnpm build` 再 `serve`** 才能看到最新面板。
 
 ## 架构：action 三端同源
 

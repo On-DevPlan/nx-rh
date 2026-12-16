@@ -32,6 +32,17 @@ export class McpServersAction extends ActionBase<typeof empty> {
 
 // ─── mcp.inspect ───────────────────────────────────────────────────────
 
+// 探查告警的 CLI 文案：区分「服务器没实现这个方法」与「这次调用失败」——
+// 前者是服务器的契约缺口（rive 就声明了 prompts 却没实现 prompts/list），
+// 后者才是需要排查的网络/超时问题。
+function warnLines(warnings: Array<{ method: string; error: string; unsupported: boolean }> = []): string[] {
+  return warnings.map((w) =>
+    w.unsupported
+      ? `! ${w.method}: 服务器声明了该能力但未实现（${w.error}）——这一类显示为空`
+      : `! ${w.method}: ${w.error}`,
+  );
+}
+
 const inspectInput = z.object({
   server: z.string().optional().describe('服务器名（省略且 all=true 时探查全部）'),
   all: z.boolean().optional().describe('探查全部已配置服务器'),
@@ -49,7 +60,10 @@ export class McpInspectAction extends ActionBase<typeof inspectInput> {
       if (d.results) {
         const lines = [`探查 ${d.results.length} 个服务器${d.errors.length ? `（${d.errors.length} 个失败）` : ''}`];
         for (const r of d.results) {
-          lines.push(`  ${r.server}: ${r.tools.length} tools / ${r.prompts.length} prompts / ${r.resources.length} resources`);
+          lines.push(
+            `  ${r.server}: ${r.tools.length} tools / ${r.prompts.length} prompts / ${r.resources.length} resources` +
+              (r.warnings?.length ? `  ! ${r.warnings.length} 类未查成` : ''),
+          );
         }
         for (const e of d.errors) lines.push(`  ! ${e.server}: ${e.error}`);
         return lines.join('\n');
@@ -61,6 +75,7 @@ export class McpInspectAction extends ActionBase<typeof inspectInput> {
         `prompts: ${d.prompts.map((p: any) => p.name).join(', ') || '（无）'}`,
         `resources: ${d.resources.map((r: any) => r.uri || r.name).join(', ') || '（无）'}`,
         d.resourceTemplates.length ? `resourceTemplates: ${d.resourceTemplates.map((t: any) => t.uriTemplate).join(', ')}` : '',
+        ...warnLines(d.warnings),
       ].filter(Boolean);
       return lines.join('\n');
     },

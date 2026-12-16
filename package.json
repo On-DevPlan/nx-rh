@@ -23,6 +23,8 @@
     "start": "pnpm build && node bin/cli.mjs serve",
     "dev": "node --import tsx scripts/dev.mjs",
     "dev:serve": "node --import tsx src/runtime/cli.ts serve --no-open",
+    "link:local": "node scripts/link-local.mjs",
+    "unlink:local": "node scripts/link-local.mjs --unlink",
     "gen:actions": "node --import tsx scripts/gen-actions.mjs",
     "gen:api": "node --import tsx scripts/gen-api-client.mjs",
     "gen": "pnpm run gen:actions && pnpm run gen:api",

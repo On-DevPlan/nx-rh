@@ -4,6 +4,32 @@
 
 ## [Unreleased]
 
+### Added
+
+- **`link:local` / `unlink:local`**：把全局 `nx-rh` 启动器原地覆盖成转发到本仓库，
+  改完源码立刻生效、不用发版；原件备份到 `~/.nx-rh/dev/backups.json`，`unlink:local` 原样还原。
+  实现与 nx-nx 的 `server-cli-web` 模板同源（处理 Windows 上 `npm link` 落到非真实 PATH 的坑）。
+- `bin/cli.mjs` 支持 `NX_RH_MODE=src|dist` 显式选择运行形态。
+
+### Fixed
+
+- **MCP 探查：一类能力失败不再打空整页**。服务器声明了某能力却回 `-32601 Not implemented`
+  （真实案例：rive 声明 `prompts` 但 `prompts/list` 未实现）时，旧实现让错误冒泡，
+  已经拿到的 42 个工具全被丢掉，面板只剩一行红字。现在各类别独立成败，缺口进
+  `InspectResult.warnings`，CLI 末尾多一行提示、面板顶部显示「部分能力没查成」。
+- **MCP 列表自动翻页**：`tools/list` 等带 `nextCursor` 时翻完全部页，不再只显示第一页。
+- **MCP 调用不再被前端误判超时**：后端给 `tools/call` 的上限是 120s，前端却用默认 30s，
+  于是出现「流里 ✓、结果区红字请求超时」的自相矛盾。面板改为 130s。
+- **MCP 页进页面即自动探查**首台服务器，不再要求先手点一次。
+- **`serve` 发不出面板**：仓库里遗留的 `vite.config.js`（迁移前旧配置）覆盖了
+  `vite.config.ts`——Vite 解析时 `.js` 优先，前端被构建到 `src/web/public`，
+  而 `serve` 跑 dist 产物、去 `dist/web/public` 找页面，`/` 直接 404。已删除旧配置，
+  并加测试钉住「只能有一份 vite 配置」。
+- **本地改码不生效**：`bin/cli.mjs` 原先只看 `dist/` 在不在，仓库里留着一份旧产物时
+  改完 `src/` 敲命令仍跑旧代码，且毫无提示。现在按「是否在源码树里」判断，源码树一律 tsx 直跑 src。
+- `serve` 的静态目录在源码态会退到 `src/web/public`（旧产物目录）；改为优先找
+  `dist/web/public`，只有它不存在才退回。
+
 ## [0.19.0] - 2026-12-12 Skill 同步向导（交互式终端）
 
 ### Added
