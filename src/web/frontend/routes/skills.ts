@@ -2,7 +2,7 @@
 import { definePage } from './contract.js';
 
 export default definePage({
-  path: '/skills',
+  path: '/skills/*',
   nav: { label: 'Skill', order: 20 },
   page: () => import('../pages/skills/index.js'),
 });

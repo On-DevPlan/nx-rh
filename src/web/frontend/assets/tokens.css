@@ -18,6 +18,7 @@
   --soft: #f5f6f7;
   --soft-2: #ebedf0;
   --mid: #8b9096;
+  --faint: #9aa0a7;
   --bad: #b3261e;
   --on-bad: #fff;
 
@@ -27,7 +28,10 @@
   --btn-h: 32px;
   --fs-core: 12px;
   --fs-small: 11px;
+  --radius-flat: 4px;
   --radius-btn: 8px;
+  --radius-pill: 999px;
+  --shadow-pop: var(--shadow-float);
   --radius-sm: 6px;
 
   /* 立体感三件套：常态 / 按下 / 内凹（表单聚焦）。
@@ -48,6 +52,7 @@
   --soft: #1d2024;
   --soft-2: #2b2f36;
   --mid: #8d949e;
+  --faint: #6f767f;
   --bad: #f28b82;
   --on-bad: #3b1410;
 
@@ -69,6 +74,7 @@
     --soft: #1d2024;
     --soft-2: #2b2f36;
     --mid: #8d949e;
+    --faint: #6f767f;
     --bad: #f28b82;
     --on-bad: #3b1410;
     --overlay: rgba(0, 0, 0, 0.55);
