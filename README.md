@@ -92,6 +92,9 @@ pnpm run unlink:local # 还原成覆盖前的启动器
 # 发布为 npm 包后
 npx nx-rh serve
 
+# 需要写系统级环境变量（HKLM）时：以管理员身份启动（Windows 弹 UAC）
+nx-rh serve --admin
+
 # 校验：lint + 构建 + 端到端冒烟 + 单元/一致性测试
 pnpm test
 ```
@@ -258,12 +261,13 @@ localStorage 持久化，刷新不丢。
 
 ## CLI 命令总表
 
-全部命令都支持 `--json`（机器可读输出，供 agent 消费）。
+全部命令都支持 `--json`（机器可读输出，供 agent 消费）；需要管理员权限时在任意位置加
+`--admin`（Windows UAC 提权，详见 [以管理员身份启动](#以管理员身份启动windows-uac)）。
 这张表与 `nx-rh help` 的输出同源，均自动生成——**不需要手工维护**。
 
 | 命令 | 对应 Web 操作 |
 | --- | --- |
-| `nx-rh serve [dir] [--port N] [--no-open]` | 启动面板（`dir` = 启动目录，默认当前目录）；端口上已有本面板则直接打开它，被别的服务占用则顺延到下一个空闲端口；`NX_SERVE_NO_OPEN=1` 全局不开浏览器 |
+| `nx-rh serve [dir] [--port N] [--no-open] [--admin]` | 启动面板（`dir` = 启动目录，默认当前目录）；端口上已有本面板则直接打开它，被别的服务占用则顺延到下一个空闲端口；`NX_SERVE_NO_OPEN=1` 全局不开浏览器；`--admin` 以管理员身份在新窗口启动（UAC） |
 | `nx-rh help [模块]` / `version` / `bootstrap` / `health` | — |
 | `nx-rh routes [--module M] [--http "METHOD /api/path"]` | 命令 ↔ 路由对照；`--http` 可由端点反查命令 |
 | `nx-rh recents` / `recents add <目录>` / `recents remove <目录>` | 最近项目列表 / 登记 / 移除（面板项目下拉的数据源） |
@@ -332,6 +336,32 @@ localStorage 持久化，刷新不丢。
 > 因此它的每条写命令都有 `--dry-run`，且写入前会自动快照到 `~/.nx-rh/env_snapshots/`。
 > 系统级写入需要以管理员身份运行；未提权时系统级只读。仅支持 Windows（其余平台返回
 > 可分类的 `BLOCKED`，不假装成功）。
+
+### 以管理员身份启动（Windows UAC）
+
+nx-rh 自己无法「获得」管理员权限——唯一诚实的路径是弹 UAC 让你确认，再用完整令牌
+重新拉起自己。命令行提供一个全局 flag（任意位置可写）和一个等价环境变量：
+
+```bash
+nx-rh serve --admin                  # 面板：在【新的管理员控制台窗口】启动，原窗口立刻返回
+nx-rh --admin env set FOO bar --scope system   # 一次性命令：UAC 确认后提权执行，
+                                     # stdout/stderr/退出码原样回传（--json 仍是合法 JSON）
+NX_RH_ADMIN=1 nx-rh serve            # 等价于 --admin；写进系统环境或快捷方式即「每次启动都提权」
+```
+
+- **serve** 形态开新窗口（`relay` 不行：长驻服务需要自己的控制台才能 Ctrl+C 停止）；
+  其余命令走 `relay`，父进程等提权子进程跑完后把输出原样打印并沿用退出码。
+- 已经是管理员时不做任何事，直接在本进程执行。
+- 端口上若已有**非管理员**的 nx-rh 面板在运行，`serve --admin` 会先拦下并提示先在
+  原窗口 Ctrl+C 停掉——否则提权子进程会认领旧面板直接退出，看起来像提权没生效。
+- 用户取消 UAC（Windows 错误 1223）→ `BLOCKED`，不是堆栈；非 Windows 平台同样 `BLOCKED`
+  （可用 `sudo` 自行运行）；PowerShell 不可用等外部失败归 `EXTERNAL`。
+- 想让快捷方式/终端「启动即管理员」，也可以不用 flag：右键快捷方式 → 属性 → 高级 →
+  勾选「用管理员身份运行」，或在「以管理员身份运行」的终端里启动 nx-rh。`--admin`
+  的价值是把这一步变成命令本身，不必依赖终端或快捷方式。
+- 提权子进程只转发 `NX_RH_*` / `NX_SERVE_NO_OPEN` / 颜色开关（不会把整份环境写进临时
+  文件），`NX_RH_MODE`、`NX_RH_STORE` 等因此照常生效。`--admin` 不会自动提权任何命令，
+  必须显式要求。
 
 REST API 与命令**严格一一对应**：每条路由都由某条 action 的 `http` 字段声明，
 而该 action 必然带有 `cli`。例如 `POST /api/skills/migrate` ⇔ `nx-rh skill migrate`。

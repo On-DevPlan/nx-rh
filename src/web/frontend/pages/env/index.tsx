@@ -279,6 +279,11 @@ export default function EnvPage() {
               ? '用户级 / 系统级 均可写'
               : '用户级可写 · 系统级只读（需管理员）'}
         </span>
+        {status && supported && !sysWritable ? (
+          <span className="muted" style={{ fontSize: 12 }}>
+            以管理员启动：<Copyable text="nx-rh serve --admin" className="mono" />
+          </span>
+        ) : null}
         <div className="tz-acts">
           <button className="btn ghost" disabled={busy} onClick={() => load()}>
             刷新

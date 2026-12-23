@@ -500,7 +500,7 @@ export async function restoreSnapshot({ id, dryRun = false, notify = true }: any
 
   if (!plans.length) {
     throw blocked(
-      '没有可恢复的 scope：系统级恢复需要以管理员身份运行 nx-rh，' +
+      '没有可恢复的 scope：系统级恢复需要以管理员身份运行 nx-rh（可用 nx-rh serve --admin / nx-rh --admin ...），' +
         '而快照里也没有用户级数据'
     );
   }

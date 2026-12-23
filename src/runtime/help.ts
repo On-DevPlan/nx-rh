@@ -295,6 +295,7 @@ export function renderOverview(entries: CommandEntry[]): string {
   lines.push('通用:');
   lines.push('  --json      机器可读输出（agent 模式）');
   lines.push('  --store     本次运行覆盖存储路径');
+  lines.push('  --admin     以管理员身份运行（Windows UAC 提权；serve 开新窗口，其余命令输出原样回传）');
   lines.push('');
   lines.push(`全部 ${entries.length} 条命令: ${APP_NAME} help --all`);
   return lines.join('\n');
@@ -339,6 +340,7 @@ function renderAll(entries: CommandEntry[], label?: string): string {
   lines.push('通用:');
   lines.push('  --json      机器可读输出（agent 模式）');
   lines.push('  --store     本次运行覆盖存储路径');
+  lines.push('  --admin     以管理员身份运行（Windows UAC 提权；serve 开新窗口，其余命令输出原样回传）');
   return lines.join('\n');
 }
 

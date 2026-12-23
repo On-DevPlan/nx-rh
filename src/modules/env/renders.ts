@@ -10,7 +10,7 @@ export function renderStatus(s: any): string {
   }
   return [
     `平台:   ${s.platform}`,
-    `提权:   ${s.elevated ? '是' : '否'}${s.elevated ? '' : ' —— 系统级只可读（以管理员身份运行 nx-rh 后可写）'}`,
+    `提权:   ${s.elevated ? '是' : '否 —— 系统级只可读（以管理员身份运行 nx-rh 后可写：nx-rh serve --admin / nx-rh --admin <命令>）'}`,
     `用户级: ${s.scopeWritable.user ? '可写' : '不可写'}`,
     `系统级: ${s.scopeWritable.system ? '可写' : '只读（需管理员）'}`,
     `快照:   ${s.snapshotDir}`,

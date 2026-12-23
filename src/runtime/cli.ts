@@ -10,8 +10,16 @@
 //
 // serve 端的 OOP 约定：命令解析与派发是 CliApp 的实例成员——registry 经构造注入，
 // `run(argv)` 是唯一对外入口；bin/rh.mjs 调的是兼容函数 runCli（内部转 cliApp.run）。
-import { APP_NAME, STORE_ENV } from '../core/paths.js';
-import { toErrorPayload, exitCodeOf, badInput } from '../core/errors/index.js';
+import { APP_NAME, DEFAULT_PORT, STORE_ENV } from '../core/paths.js';
+import { toErrorPayload, exitCodeOf, badInput, blocked } from '../core/errors/index.js';
+import {
+  ADMIN_FLAG,
+  adminRequested,
+  elevateCommand,
+  probeElevated,
+  servePortFromArgv,
+} from '../core/elevate.js';
+import { probePanel } from '../core/serve-port.js';
 import { registry, MODULES } from './registry.js';
 import type { Registry } from './registry.js';
 import { cliPathsOf, usageOf } from './spec.js';
@@ -46,7 +54,7 @@ export class CliApp {
 
   /** 唯一对外入口：bin 与 dev（tsx 直跑）都从 run(argv) 进。 */
   async run(argv: string[]): Promise<void> {
-    const { rest, json, store } = this.splitGlobals(argv);
+    const { rest, json, store, admin: adminFlag } = this.splitGlobals(argv);
     if (store) process.env[STORE_ENV] = store;
 
     // `--help` 是求助 flag 而非命令参数：任意位置摘掉（顶层 / 组级 / 命令级三处入口）。
@@ -125,6 +133,19 @@ export class CliApp {
 
     const { cmd, rest: tail } = hit;
 
+    // 全局 --admin / NX_RH_ADMIN=1：以管理员身份运行（Windows UAC）。
+    // 提权是一次性委托：父进程把同一份命令行交给提权子进程后即结束，
+    // 这里只负责决定「已经提权 → 继续本地执行」还是「已委托 → 返回」。
+    if (adminRequested(adminFlag)) {
+      try {
+        const delegated = await this.elevateIfNeeded([...rest], { json, store }, cmd);
+        if (delegated) return;
+      } catch (err) {
+        this.fail(err, json);
+        return;
+      }
+    }
+
     try {
       const input = this.parseInput(cmd, tail);
       const data = await cmd.run(input, { transport: 'cli' });
@@ -163,17 +184,78 @@ export class CliApp {
     }
   }
 
+  // ---- 提权（--admin / NX_RH_ADMIN=1）----
+
+  // 返回 true 表示命令已交给提权子进程（父进程应直接结束）；false 表示当前
+  // 已是管理员，继续在本进程执行。错误一律抛 NxError，由调用方走 fail()。
+  private async elevateIfNeeded(
+    rest: string[],
+    globals: { json: boolean; store?: string },
+    cmd: ZodBoundAction,
+  ): Promise<boolean> {
+    const probe = await probeElevated();
+    if (!probe.supported) {
+      throw blocked(probe.error || `以管理员身份运行仅支持 Windows（当前平台: ${process.platform}）`);
+    }
+    if (probe.elevated) {
+      if (!globals.json) console.error('[nx-rh] 已是管理员身份，直接执行');
+      return false;
+    }
+
+    const isServe = cmd.id === 'serve';
+    if (isServe) {
+      // 端口上若已经有一个面板（必然是非管理员起的），提权子进程会认领它并直接
+      // 退出——用户会误以为提权没生效。这里先拦下来，说清楚要停哪个。
+      const port = servePortFromArgv(rest, DEFAULT_PORT);
+      const existing = await probePanel(port).catch(() => null);
+      if (existing && existing.app?.name === APP_NAME) {
+        throw blocked(
+          `端口 ${port} 上已有一个 ${APP_NAME} 面板在运行：请先在它的窗口按 Ctrl+C 停掉，再用 --admin 以管理员身份启动`,
+        );
+      }
+    }
+
+    // 子进程要收到完整命令行（保留 --json / --store 等全局 flag），但不含 --admin
+    // 本身——它已经提权了，再带一次会重复探测。
+    const childArgv = [
+      ...(globals.json ? ['--json'] : []),
+      ...(globals.store ? ['--store', globals.store] : []),
+      ...rest,
+    ];
+    const mode = isServe ? 'window' : 'relay';
+    const out = await elevateCommand({ argv: childArgv, cwd: process.cwd(), mode });
+    if (out.already) {
+      if (!globals.json) console.error('[nx-rh] 已是管理员身份，直接执行');
+      return false;
+    }
+    if (mode === 'window') {
+      const msg = `已以管理员身份在新窗口启动 ${APP_NAME}：面板地址见新窗口，在该窗口按 Ctrl+C 停止`;
+      if (globals.json) console.error(msg);
+      else console.log(msg);
+      return true;
+    }
+    if (out.stdout) process.stdout.write(out.stdout);
+    if (out.stderr) process.stderr.write(out.stderr);
+    if (out.exitCode) process.exitCode = out.exitCode;
+    return true;
+  }
+
   // ---- 参数解析（私有：只服务于 run 的流水线） ----
 
   // 全局 flag 先摘掉：它们可以出现在 argv 任意位置，不属于任何 action 的声明。
-  private splitGlobals(argv: string[]): { rest: string[]; json: boolean; store?: string } {
+  private splitGlobals(argv: string[]): { rest: string[]; json: boolean; store?: string; admin: boolean } {
     const rest: string[] = [];
     let json = false;
     let store: string | undefined;
+    let admin = false;
     for (let i = 0; i < argv.length; i++) {
       const a = argv[i]!;
       if (a === '--json') {
         json = true;
+        continue;
+      }
+      if (a === ADMIN_FLAG) {
+        admin = true;
         continue;
       }
       if (a === '--store') {
@@ -186,7 +268,7 @@ export class CliApp {
       }
       rest.push(a);
     }
-    return { rest, json, store };
+    return { rest, json, store, admin };
   }
 
   // 匹配命令：把声明路径与 argv 前缀逐 token 比较，选最长匹配。

@@ -75,6 +75,8 @@ try {
   const pkgVersion = JSON.parse(readFileSync(join(ROOT, '..', 'package.json'), 'utf8')).version;
   check('cli version', cli(['version']).stdout.trim() === pkgVersion);
   check('cli help', cli(['help', 'mcp']).stdout.includes('mcp inspect'));
+  check('cli help 列出全局 flag --admin', cli(['help']).stdout.includes('--admin'));
+  check('--admin 是全局 flag（help 路径不触发提权）', cli(['--admin', '--help']).status === 0);
   check('cli unknown -> exit 1', cli(['nope']).status === 1);
 
   // ---- 2. 订阅源（Skill Hub） ----
@@ -480,6 +482,12 @@ try {
     // 非 win32 必须报**可分类的**错，而不是崩溃、也不是假装成功。
     const st = cliJson(['env', 'status']);
     check('env status 在非 win32 上 supported=false', st.supported === false, JSON.stringify(st));
+
+    // --admin 在非 Windows 上必须明确拒绝，而不是崩、也不是假装已经提权
+    const adminRefused = cli(['--admin', 'env', 'status', '--json']);
+    let adminCode = null;
+    try { adminCode = JSON.parse(adminRefused.stdout).code; } catch { /* 下面会失败 */ }
+    check('--admin 在非 win32 报 BLOCKED', adminRefused.status === 1 && adminCode === 'BLOCKED', adminRefused.stdout.slice(0, 160));
 
     const envList = cli(['env', 'list', '--json']);
     let code = null;

@@ -301,7 +301,7 @@ export class EnvSnapshotRestoreAction extends ActionBase<typeof snapshotRestoreI
       if (d.skippedScopes?.length) {
         lines.push(
           '',
-          `⚠ 未恢复的 scope: ${d.skippedScopes.join(', ')} —— 系统级恢复需要以管理员身份运行 nx-rh，用户级已恢复。`,
+          `⚠ 未恢复的 scope: ${d.skippedScopes.join(', ')} —— 系统级恢复需要以管理员身份运行 nx-rh（nx-rh serve --admin），用户级已恢复。`,
         );
       }
       lines.push('', d.diff);

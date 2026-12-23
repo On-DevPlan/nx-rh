@@ -178,7 +178,8 @@ export function classifyDriverError(typeName?: string, detail?: string): Error {
   const t = String(typeName || '');
   if (t === 'UnauthorizedAccessException' || t === 'SecurityException') {
     return blocked(
-      '需要管理员权限：写系统级环境变量要求 nx-rh 以管理员身份运行（用户级不受影响，用 --scope user 即可）',
+      '需要管理员权限：写系统级环境变量要求 nx-rh 以管理员身份运行' +
+        '（可用 nx-rh --admin env set ... 临时提权，或 nx-rh serve --admin 启动管理员面板；用户级不受影响，用 --scope user 即可）',
     );
   }
   if (t === 'ItemNotFoundException' || t === 'NullReferenceException') {
